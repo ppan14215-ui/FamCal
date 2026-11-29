@@ -4,6 +4,7 @@ Alle sichtbaren Änderungen an FamCal. Neueste oben. Agenten und Menschen: Ände
 
 ## Unreleased
 
+- Hörscreen: der gesprochene Text läuft Wort für Wort mit, das neueste Wort leuchtet kurz warm auf, darunter füllt sich eine Punktwelle mit deiner Stimme.
 - Erstes Jahr ohne Kind fragt jetzt nach Geburtstag oder errechnetem Termin und legt dann das ganze Jahr an, auch für den anderen Elternteil. Von der Leiste nach oben wischen öffnet Memos Blatt.
 - Leiste: Kalender, Erstes Jahr, Memo, Listen, Profil. Auf Heute zeigt Memo einmal am Tag die nächste Frist, ein Tipp öffnet Erstes Jahr, das x blendet sie bis morgen aus.
 - Erstes Jahr: wer eine Frist übernimmt und was erledigt ist, bleibt jetzt nach einem Neustart erhalten und erscheint auch beim anderen Elternteil (sobald die Familie den Speicherplatz dafür am Server hat).

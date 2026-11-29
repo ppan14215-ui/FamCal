@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Txt from './ui/Txt';
 import LineIcon from './ui/LineIcon';
 import PressScale from './ui/PressScale';
-import VoiceWaves from './VoiceWaves';
+import DotWave from './DotWave';
 import TagText from './TagText';
 import Pin from './buddy/Pin';
 import { tokens } from '../theme';
@@ -63,6 +63,16 @@ export default function HearScreen() {
   const T = n > 150 ? { size: 20, line: 27, weight: 600 as const } : n > 80 ? { size: 23, line: 30, weight: 600 as const } : { size: 27, line: 35, weight: 600 as const };
   const label = listening ? tx('Memo hört zu', 'Memo is listening') : writing ? tx('Schreibe auf …', 'Writing it down …') : tx('Passt das so?', 'Is that right?');
 
+  // The newest heard word glows for a moment, then settles into the ink like the rest (the voice note design, 29.11.).
+  const [spark, setSpark] = useState(false);
+  const sureNow = s.live?.sure ?? '';
+  useEffect(() => {
+    if (!sureNow) return;
+    setSpark(true);
+    const t = setTimeout(() => setSpark(false), 1100);
+    return () => clearTimeout(t);
+  }, [sureNow]);
+
   // The recording's clock, small under the waves.
   const [sec, setSec] = useState(0);
   useEffect(() => {
@@ -92,14 +102,14 @@ export default function HearScreen() {
           <Pressable onPress={intoText} accessibilityRole="button" accessibilityLabel={tx('Text ändern', 'Edit the text')} style={{ maxWidth: '100%' }}>
             {words ? (
               <View style={{ maxHeight: 7 * T.line, overflow: 'hidden', justifyContent: 'flex-end', alignItems: 'center' }}>
-                <TagText text={sure} tail={s.live!.part} {...T} color={writing ? tokens.sub : tokens.ink} tailColor={tokens.mute} animate steady pale />
+                <TagText text={sure} tail={s.live!.part} {...T} color={writing ? tokens.sub : tokens.ink} tailColor={tokens.dotOff} glow={spark && listening ? tokens.glow : undefined} animate steady pale />
               </View>
             ) : text ? <Txt {...T} numberOfLines={8} color={tokens.ink} style={{ textAlign: 'center' }}>{s.text}</Txt>
               : <Txt {...T} color={tokens.mute} style={{ textAlign: 'center' }}>{writing ? tx('Einen Moment …', 'One moment …') : tx('Sag einfach, was ansteht …', 'Just say what is coming up …')}</Txt>}
           </Pressable>
           {listening ? (
-            <View style={{ marginTop: 34, width: 220, alignItems: 'center', gap: 10 }}>
-              <View style={{ width: 220 }}><VoiceWaves level={voiceLevel} height={30} color={tokens.ink} dot={tokens.circleLine} /></View>
+            <View style={{ marginTop: 34, width: 260, alignItems: 'center', gap: 10 }}>
+              <DotWave level={voiceLevel} height={22} />
               <Txt size={13} weight={500} color={tokens.mute} style={{ fontVariant: ['tabular-nums'] }}>{clock}</Txt>
             </View>
           ) : null}

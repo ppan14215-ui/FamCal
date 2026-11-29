@@ -66,7 +66,7 @@ function Pill({ seg, size, line, weight, born, delay, steady, dark, pale, color 
  * The text with its tags. `titles`: the Termin titles Memo made of it. `tail`: words still being heard, shown muted
  * and never tagged. `animate`: the tags are new (a fresh message, or live speech), so they are born; else they just stand.
  */
-export default function TagText({ text, tail, size = 16, line, weight = 400, color, tailColor, titles, animate, steady, dark, pale }: { text: string; tail?: string; size?: number; line?: number; weight?: Weight; color?: string; tailColor?: string; titles?: string[]; animate?: boolean; /** Live text: the tag's ground sits behind the word without taking room, so no word moves when a tag appears. */ steady?: boolean; /** Dark ground (my ink bubble, the speaking card): the chip is a light veil instead of white. */ dark?: boolean; /** White ground: a pale grey chip. */ pale?: boolean }) {
+export default function TagText({ text, tail, size = 16, line, weight = 400, color, tailColor, titles, animate, steady, dark, pale, glow }: { /** Live speech: the newest heard word (the last plain word of `text`) in this colour. */ glow?: string; text: string; tail?: string; size?: number; line?: number; weight?: Weight; color?: string; tailColor?: string; titles?: string[]; animate?: boolean; /** Live text: the tag's ground sits behind the word without taking room, so no word moves when a tag appears. */ steady?: boolean; /** Dark ground (my ink bubble, the speaking card): the chip is a light veil instead of white. */ dark?: boolean; /** White ground: a pale grey chip. */ pale?: boolean }) {
   const names = useTagNames();
   const segs = useMemo(() => tagSegments(text, { names, titles }), [text, names, titles?.join('|')]);
   const lh = line ?? Math.round(size * 1.38);
@@ -76,7 +76,8 @@ export default function TagText({ text, tail, size = 16, line, weight = 400, col
   if (!hasTags(segs)) {
     return (
       <Txt size={size} line={line} weight={weight} color={color}>
-        {text}
+        {glow ? lastWord(text)[0] : text}
+        {glow && lastWord(text)[1] ? <Txt size={size} line={line} weight={weight} color={glow}>{lastWord(text)[1]}</Txt> : null}
         {tail ? <Txt size={size} line={line} weight={weight} color={tailColor}>{text ? ' ' : ''}{tail}</Txt> : null}
       </Txt>
     );
@@ -85,9 +86,12 @@ export default function TagText({ text, tail, size = 16, line, weight = 400, col
   const parts: React.ReactNode[] = [];
   const count: Partial<Record<TagKind, number>> = {};
   let born = 0;
+  const lastPlain = glow && segs.length && !segs[segs.length - 1].kind ? segs.length - 1 : -1;
   segs.forEach((s, i) => {
     if (!s.kind) {
-      for (const [j, w] of (s.text.match(/\S+\s*|\s+/g) ?? []).entries()) parts.push(<Txt key={`w${i}.${j}`} size={size} line={lh} weight={weight} color={color}>{w}</Txt>);
+      const ws = s.text.match(/\S+\s*|\s+/g) ?? [];
+      const glowAt = i === lastPlain ? ws.map((w) => /\S/.test(w)).lastIndexOf(true) : -1;
+      for (const [j, w] of ws.entries()) parts.push(<Txt key={`w${i}.${j}`} size={size} line={lh} weight={weight} color={j === glowAt ? glow : color}>{w}</Txt>);
       return;
     }
     // Keyed by kind and order, not by the words: a time that grows while you speak ("Dienstag" > "Dienstag um 16") stays the same tag.
@@ -95,7 +99,13 @@ export default function TagText({ text, tail, size = 16, line, weight = 400, col
     parts.push(<Pill key={`${s.kind}${count[s.kind]}`} seg={s} size={size} line={lh} weight={weight} born={!!animate} delay={animate && first.current ? 80 * born++ : 0} steady={steady} dark={dark} pale={pale} color={color} />);
   });
   if (tail) for (const [j, w] of (` ${tail}`.match(/\S+\s*|\s+/g) ?? []).entries()) parts.push(<Txt key={`t${j}`} size={size} line={lh} weight={weight} color={tailColor}>{w}</Txt>);
-  return <View accessible accessibilityLabel={tail ? `${text} ${tail}` : text} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginHorizontal: steady ? 0 : -1 }}>{parts}</View>;
+  return <View accessible accessibilityLabel={tail ? `${text} ${tail}` : text} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: pale ? 'center' : undefined, marginHorizontal: steady ? 0 : -1 }}>{parts}</View>;
+}
+
+/** The text before its last word, and the last word with what follows it. */
+function lastWord(t: string): [string, string] {
+  const m = t.match(/^(.*?)(\S+\s*)$/s);
+  return m ? [m[1], m[2]] : [t, ''];
 }
 
 /** The titles of the Termine Memo made from a message, so the Termin word in the sentence can be shown. */
