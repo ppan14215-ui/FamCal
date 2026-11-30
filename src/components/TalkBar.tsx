@@ -541,6 +541,9 @@ export default function TalkBar({ onSend, onPlus, spoken, listenKey, focusKey, o
     // Julian 24.11.: a background song went out as messages. While still listening (or writing it down) the arrow only
     // stops: the words stand in the card and a second tap sends, so nothing heard goes out unseen.
     speakHandlers.send = () => { if (listeningRef.current) { listen(); return; } if (writing) return; held.current = false; finishAndSend(); };
+    // Julian 30.11. ("When I talk I want to send straight away"): the send button while listening stops the recording and
+    // sends what was heard as soon as it is written down. Only his tap sends; nothing goes out by itself.
+    speakHandlers.stopSend = () => { held.current = false; sendAfter.current = true; if (listeningRef.current) listen(); };
     speakHandlers.cancel = () => {
       held.current = false; sendAfter.current = false;
       if (listeningRef.current || writing) { typed.current = true; timers.current.forEach(clearTimeout); setDemo(false); toKeys.current?.(); setWriting(false); }

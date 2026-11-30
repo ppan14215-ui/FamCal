@@ -4,6 +4,7 @@ Alle sichtbaren Änderungen an FamCal. Neueste oben. Agenten und Menschen: Ände
 
 ## Unreleased
 
+- Hörscreen: Senden Knopf schon beim Sprechen; ein Tipp stoppt die Aufnahme und schickt den Satz ab, sobald er aufgeschrieben ist.
 - Android: Absturz beim Schließen der Tastatur mit der Zurück Wischgeste behoben; das Eingabefeld folgt der Tastatur jetzt mit einer kurzen Bewegung.
 - Hörscreen: der gesprochene Text läuft Wort für Wort mit, das neueste Wort leuchtet kurz warm auf, darunter füllt sich eine Punktwelle mit deiner Stimme.
 - Erstes Jahr ohne Kind fragt jetzt nach Geburtstag oder errechnetem Termin und legt dann das ganze Jahr an, auch für den anderen Elternteil. Von der Leiste nach oben wischen öffnet Memos Blatt.

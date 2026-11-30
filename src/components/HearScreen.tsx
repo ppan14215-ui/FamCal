@@ -125,9 +125,9 @@ export default function HearScreen() {
               <LineIcon name="up" size={19} color={tokens.onInk} stroke={2.4} />
             </PressScale>
           ) : (
-            <PressScale disabled={writing} accessibilityLabel={tx('Aufnahme stoppen', 'Stop recording')} onPress={() => { haptics.tap(); speakHandlers.stop(); }}
-              style={{ width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.ink, opacity: writing ? 0.35 : 1 }}>
-              <View style={{ width: 22, height: 22, borderRadius: 6, backgroundColor: tokens.onInk }} />
+            <PressScale accessibilityLabel={tx('Senden', 'Send')} onPress={() => { haptics.commit(); speakHandlers.stopSend(); }}
+              style={{ width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.ink }}>
+              <LineIcon name="up" size={28} color={tokens.onInk} stroke={2.6} />
             </PressScale>
           )}
           <PressScale accessibilityLabel={text ? tx('Text ändern', 'Edit the text') : tx('Tippen statt sprechen', 'Type instead of speaking')} onPress={intoText} style={side}>
