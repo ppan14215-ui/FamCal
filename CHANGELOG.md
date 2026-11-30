@@ -4,6 +4,7 @@ Alle sichtbaren Änderungen an FamCal. Neueste oben. Agenten und Menschen: Ände
 
 ## Unreleased
 
+- Android: Absturz beim Schließen der Tastatur mit der Zurück Wischgeste behoben; das Eingabefeld folgt der Tastatur jetzt mit einer kurzen Bewegung.
 - Hörscreen: der gesprochene Text läuft Wort für Wort mit, das neueste Wort leuchtet kurz warm auf, darunter füllt sich eine Punktwelle mit deiner Stimme.
 - Erstes Jahr ohne Kind fragt jetzt nach Geburtstag oder errechnetem Termin und legt dann das ganze Jahr an, auch für den anderen Elternteil. Von der Leiste nach oben wischen öffnet Memos Blatt.
 - Leiste: Kalender, Erstes Jahr, Memo, Listen, Profil. Auf Heute zeigt Memo einmal am Tag die nächste Frist, ein Tipp öffnet Erstes Jahr, das x blendet sie bis morgen aus.
