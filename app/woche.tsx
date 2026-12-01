@@ -15,6 +15,7 @@ import { tokens, persons } from '../src/theme';
 import { useStore } from '../src/state/store';
 import { useCalEvents } from '../src/lib/useEvents';
 import { weekBriefing } from '../src/lib/briefing';
+import { weekStory } from '../src/lib/weekStory';
 import { kidsOf, useHandled } from '../src/lib/mitdenken';
 import { WD_LONG, WD_SHORT, weekday, hm, short } from '../src/lib/dates';
 import { haptics } from '../src/lib/haptics';
@@ -40,6 +41,7 @@ export default function Woche() {
   const country = useStore((s) => s.country);
   const v = useHandled();
   const b = useMemo(() => weekBriefing(events, lists, kidsOf(people, kid), country), [events, lists, people, kid, country, v]);
+  const story = useMemo(() => weekStory(b), [b]);
   const busy = b.days.filter((d) => d.events.length);
   const headline = [
     tx(`${b.count} ${b.count === 1 ? 'Termin' : 'Termine'}`, `${b.count} ${b.count === 1 ? 'event' : 'events'}`),
@@ -51,6 +53,14 @@ export default function Woche() {
       <BackBar />
       <H1 sub={tx(`${short(b.from)} bis ${short(b.to)}`, `${short(b.from)} to ${short(b.to)}`)}>{tx('Eure Woche', 'Your week')}</H1>
       <Txt size={18} line={25} weight={600}>{headline}{b.clashes.length || b.unassigned.length || b.noTime.length ? '' : tx('. Alles verteilt.', '. All sorted.')}</Txt>
+
+      {/* Test „Die Woche vor der Woche“ (Julian 1.12.): the week told in order, before the lists. */}
+      <View style={{ gap: 8 }}>
+        <H2>{tx('Die Woche vor der Woche', 'The week before the week')}</H2>
+        <Group style={{ paddingVertical: 12, paddingHorizontal: 14, gap: 8, backgroundColor: tokens.row }}>
+          {story.map((s, i) => <Txt key={i} size={15.5} line={22}>{s}</Txt>)}
+        </Group>
+      </View>
 
       {b.clashes.length ? (
         <View style={{ gap: 8 }}>

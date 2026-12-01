@@ -4,6 +4,7 @@ Alle sichtbaren Änderungen an FamCal. Neueste oben. Agenten und Menschen: Ände
 
 ## Unreleased
 
+- Test: Wochenbriefing zeigt oben „Die Woche vor der Woche“, die kommende Woche als kurze Geschichte Tag für Tag (Überschneidungen, offene Termine, was mitmuss, was bald dran ist). Nennt nur, was offen ist, nie wer es übernimmt.
 - Hörscreen: Senden Knopf schon beim Sprechen; ein Tipp stoppt die Aufnahme und schickt den Satz ab, sobald er aufgeschrieben ist.
 - Android: Absturz beim Schließen der Tastatur mit der Zurück Wischgeste behoben; das Eingabefeld folgt der Tastatur jetzt mit einer kurzen Bewegung.
 - Hörscreen: der gesprochene Text läuft Wort für Wort mit, das neueste Wort leuchtet kurz warm auf, darunter füllt sich eine Punktwelle mit deiner Stimme.
