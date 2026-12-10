@@ -4,6 +4,8 @@ Alle sichtbaren Änderungen an FamCal. Neueste oben. Agenten und Menschen: Ände
 
 ## Unreleased
 
+- Neue Leiste unten: dunkler Sockel mit Eingabezeile ("Sag Memo, was ansteht", Plus, Mikrofon), Symbole ohne Wörter mit Punkt unter dem offenen Tab, Memo als weiße Pille in der Mitte. Beim Runterscrollen schiebt sich die Eingabezeile weg, beim Hochscrollen kommt sie zurück. Memos Blatt hat oben dieselbe dunkle Leiste.
+- Feinschliff: Jahr als vier Spalten mit Farbbalken pro Person, Wer Filter als Chips mit Farbpunkt, ruhigere Titel, Woche zeigt Titel statt Symbol, Erstes Jahr zeigt vorab die ersten Termine, Listen leer mit Memo und Beispiel.
 - Hörscreen: Senden Knopf schon beim Sprechen; ein Tipp stoppt die Aufnahme und schickt den Satz ab, sobald er aufgeschrieben ist.
 - Android: Absturz beim Schließen der Tastatur mit der Zurück Wischgeste behoben; das Eingabefeld folgt der Tastatur jetzt mit einer kurzen Bewegung.
 - Hörscreen: der gesprochene Text läuft Wort für Wort mit, das neueste Wort leuchtet kurz warm auf, darunter füllt sich eine Punktwelle mit deiner Stimme.

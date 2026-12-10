@@ -22,7 +22,7 @@ import { tx } from '../../i18n/lang';
  * the nav) do not report where they are: they once overwrote the seat with their smaller size, so the start's Memo
  * arrived small and jumped to the bar's size (Julian 18.11.: "jumps before landing in the nav bar"). */
 let seats = 0;
-export default function MemoMic({ onPress, onLongPress, box = 34, size = 40, label, ground, seat, below }: { onPress: () => void; onLongPress?: () => void; box?: number; size?: number; label?: string; ground?: string; seat?: boolean; /** The field is under him (Memo's sheet, Julian 28.11.): he looks down at the words and nods along. */ below?: boolean }) {
+export default function MemoMic({ onPress, onLongPress, box = 34, size = 40, label, ground, seat, below, color, eye }: { color?: string; eye?: string; onPress: () => void; onLongPress?: () => void; box?: number; size?: number; label?: string; ground?: string; seat?: boolean; /** The field is under him (Memo's sheet, Julian 28.11.): he looks down at the words and nods along. */ below?: boolean }) {
   const b = useBuddy();
   const minimal = useMascot() === 'minimal';
   const typing = useTyping();
@@ -68,7 +68,7 @@ export default function MemoMic({ onPress, onLongPress, box = 34, size = 40, lab
       accessibilityRole="button" accessibilityLabel={label ?? tx('Memo, tippen zum Sprechen', 'Memo, tap to talk')}
       style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}>
       <View pointerEvents="none" style={{ width: size, height: size, marginTop: -(0.08 * size - 0.4), opacity: b.landed && !b.dockHidden && !out ? 1 : 0 }}>
-        <Pin size={size} mood={mood} joy={b.joy} joyKind={b.joyKind} hop={b.hop + nod} hopH={below && nod ? 4 : 6} poke={b.poke} tap={tap} sad={b.sad} wink={b.wink} level={voiceLevel} glance={glance} typeAt={typeAt} ground={ground} />
+        <Pin size={size} mood={mood} joy={b.joy} joyKind={b.joyKind} hop={b.hop + nod} hopH={below && nod ? 4 : 6} poke={b.poke} tap={tap} sad={b.sad} wink={b.wink} level={voiceLevel} glance={glance} typeAt={typeAt} ground={ground} color={color} eye={eye} />
       </View>
       {ask ? (
         <View pointerEvents="none" style={{ position: 'absolute', right: -5, top: -5, width: 15, height: 15, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.row, boxShadow: `0 0 0 1px ${tokens.hair}` } as any}>

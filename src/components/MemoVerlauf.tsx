@@ -82,28 +82,28 @@ export default function MemoVerlauf({ foot, onClose }: { foot: number; onClose: 
     const on = t.name === here;
     return (
       <PressScale key={t.name} scale={0.94} accessibilityRole="tab" accessibilityLabel={t.label()} accessibilityState={{ selected: on }}
-        onPress={() => { if (on) close(); else go(t.name); }} style={{ flex: 1, height: 56, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
-        <LineIcon name={t.icon} size={22} color={on ? tokens.ink : tokens.mute} stroke={on ? 2 : undefined} />
-        <Txt size={11} line={13} weight={on ? 600 : 500} color={on ? tokens.ink : tokens.mute} numberOfLines={1}>{t.label()}</Txt>
+        onPress={() => { if (on) close(); else go(t.name); }} style={{ flex: 1, height: 52, alignItems: 'center', justifyContent: 'center' }}>
+        <LineIcon name={t.icon} size={23} color={on ? '#FFFFFF' : 'rgba(255,255,255,0.5)'} stroke={on ? 2 : undefined} />
+        {on ? <View style={{ position: 'absolute', bottom: 4, width: 4, height: 4, borderRadius: 2, backgroundColor: '#FFFFFF' }} /> : null}
       </PressScale>
     );
   };
   let lastDay = '';
   return (
     <Animated.View exiting={FadeOut.duration(150)} style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, /* opaque: Android has no backdrop blur (Julian 24.11. 23:12) */ backgroundColor: tokens.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, boxShadow: `0 -1px 0 ${tokens.groupLine}, 0 -8px 24px rgba(20,48,47,0.08)` } as any, topStyle, style]}>
-      {/* The nav, moved up: the same five columns as the bar below, Memo big in the middle, now the line between the
-          page and the talk (the draft "Memo halbes Blatt", 27.11.). */}
-      <View {...pan.panHandlers} style={{ paddingHorizontal: 6, paddingTop: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', height: 56 }}>
+      {/* The nav, moved up: the same dark row as the bar below (Julian 10.12.: icons without words, Memo a white pill),
+          now the line between the page and the talk (the draft "Memo halbes Blatt", 27.11.). */}
+      <View {...pan.panHandlers} style={{ paddingHorizontal: 6, paddingTop: 6, paddingBottom: 4, backgroundColor: '#14302F', borderTopLeftRadius: 22, borderTopRightRadius: 22 }}>
+        <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)', marginBottom: 2 }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', height: 52 }}>
           {slot(TABS[0])}{slot(TABS[1])}
           <View style={{ flex: 1, alignItems: 'center' }}>
-            <View style={{ marginTop: -30, width: 68, height: 68, borderRadius: 34, backgroundColor: tokens.bg, alignItems: 'center', justifyContent: 'center' }}>
-              <MemoMic below box={58} size={58 / 0.8} ground={tokens.bg} onPress={() => buddyTalk()} label={tx('Mit Memo sprechen', 'Talk to Memo')} />
+            <View style={{ width: 84, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+              <MemoMic below box={40} size={40 / 0.8} color="#FFFFFF" eye="#14302F" ground="#FFFFFF" onPress={() => buddyTalk()} label={tx('Mit Memo sprechen', 'Talk to Memo')} />
             </View>
           </View>
           {slot(TABS[2])}{slot(TABS[3])}
         </View>
-        <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: tokens.groupLine, marginTop: 6, marginBottom: 4 }} />
       </View>
       <ScrollView ref={scroller} onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
         contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 18, paddingTop: 10, paddingBottom: foot + 14, gap: 20 }}>

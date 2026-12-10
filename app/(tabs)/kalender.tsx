@@ -27,6 +27,7 @@ import { haptics } from '../../src/lib/haptics';
 import { tx, EN } from '../../src/i18n/lang';
 import { useSimple } from '../../src/lib/simple';
 import { useShowDays, showDays } from '../../src/lib/look';
+import { noteScroll } from '../../src/lib/navCollapse';
 
 const VIEWS: { key: CalView; label: string }[] = [
   { key: 'heute', label: tx('Heute', 'Today') },
@@ -53,22 +54,25 @@ function WhoFilter() {
   ];
   const pick = (id: string | null) => { haptics.select(); actions.setCalWho(id); };
   const onAll = who == null;
+  // Unslop (Julian 10.12.): chips with the name instead of bare dots, so you see who is who.
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <PressScale onPress={() => pick(null)} accessibilityState={{ selected: onAll }} accessibilityLabel={tx('Alle', 'Everyone')}
-        style={{ height: 32, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', backgroundColor: onAll ? tokens.ink : tokens.group }}>
-        <Txt size={14} line={18} weight={600} color={onAll ? '#FFFFFF' : tokens.sub}>{tx('Alle', 'All')}</Txt>
+        style={{ height: 32, paddingHorizontal: 12, borderRadius: 10, justifyContent: 'center', backgroundColor: onAll ? tokens.ink : tokens.bg, borderWidth: 1, borderColor: onAll ? tokens.ink : tokens.doneSoft }}>
+        <Txt size={14} line={18} weight={500} color={onAll ? '#FFFFFF' : tokens.sub}>{tx('Alle', 'All')}</Txt>
       </PressScale>
       {all.map((p) => {
         const on = who === p.id;
         return (
-          <PressScale key={p.id} scale={0.88} onPress={() => pick(on ? null : p.id)} accessibilityState={{ selected: on }} accessibilityLabel={tx(`Nur ${p.name}`, `Only ${p.name}`)} hitSlop={6}
-            style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: on ? p.bg : 'transparent' }}>
-            <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: p.bg, opacity: onAll || on ? 1 : 0.4 }} />
+          <PressScale key={p.id} scale={0.94} onPress={() => pick(on ? null : p.id)} accessibilityState={{ selected: on }} accessibilityLabel={tx(`Nur ${p.name}`, `Only ${p.name}`)}
+            style={{ height: 32, paddingHorizontal: 10, borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: tokens.bg,
+              borderWidth: on ? 2 : 1, borderColor: on ? p.bg : tokens.doneSoft, opacity: onAll || on ? 1 : 0.55 }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: p.bg }} />
+            <Txt size={14} line={18} weight={500} color={on ? tokens.ink : tokens.sub}>{p.name}</Txt>
           </PressScale>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -77,8 +81,8 @@ function Title({ text, sub, right }: { text: string; sub?: string; right?: React
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        {sub ? <Txt size={15} line={20} weight={500} color={tokens.sub} numberOfLines={1}>{sub}</Txt> : null}
-        <Txt size={34} line={40} weight={700} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{text}</Txt>
+        {sub ? <Txt size={14} line={20} color={tokens.mute} numberOfLines={1}>{sub}</Txt> : null}
+        <Txt size={30} line={36} weight={500} tracking={-0.6} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{text}</Txt>
       </View>
       {right}
     </View>
@@ -202,7 +206,7 @@ export default function Kalender() {
         <Animated.View style={[{ flex: 1 }, zoomed]}>
           <Arrive key={view} from={from.current}>
             {view === 'tag' || view === 'woche' ? <View style={{ paddingHorizontal: 18, paddingBottom: navTop(insets.bottom) + 16, flex: 1 }}><WeekView n={view === 'woche' ? 7 : 3} /></View> : (
-              <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: navTop(insets.bottom) + 40 }}>
+              <ScrollView onScroll={(e) => noteScroll(e.nativeEvent.contentOffset.y)} scrollEventThrottle={32} style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: navTop(insets.bottom) + 40 }}>
                 {view === 'monat' ? <MonthView /> : <YearView />}
               </ScrollView>
             )}

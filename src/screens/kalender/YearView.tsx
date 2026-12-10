@@ -37,11 +37,11 @@ export function shiftYear(day: string, n: number): string {
 /** Urlaub: the soft green of the brand. */
 const VAC = '#E7F4E6';
 
-type Month = { n: number; dots: string[]; vac: boolean };
+type Month = { n: number; dots: string[]; by: Record<string, number>; vac: boolean };
 
 /** Per month: how many Termine, whose colours, and whether an Urlaub lies in it. */
 function monthsOf(events: CalEvent[], y: number): Month[] {
-  const out: Month[] = Array.from({ length: 12 }, () => ({ n: 0, dots: [], vac: false }));
+  const out: Month[] = Array.from({ length: 12 }, () => ({ n: 0, dots: [], by: {}, vac: false }));
   for (const e of events) {
     if (e.work || e.cal === 'feiertage' || isInfoDay(e)) continue;
     if (yearOf(e.date) !== y && yearOf(e.endDate ?? e.date) !== y) continue;
@@ -49,28 +49,31 @@ function monthsOf(events: CalEvent[], y: number): Month[] {
     if (isVacation(e)) { const last = yearOf(e.endDate ?? e.date) === y ? monthIdx(e.endDate ?? e.date) : 11; for (let k = m; k <= last; k++) out[k].vac = true; continue; }
     out[m].n++;
     const f = evFill(e);
+    out[m].by[f] = (out[m].by[f] ?? 0) + 1;
     if (out[m].dots.length < 3 && !out[m].dots.includes(f)) out[m].dots.push(f);
   }
   return out;
 }
 
 /**
- * A month as a soft tile of the brand: its name, a bar for how much is on, the colours of who has something.
- * A month with an Urlaub lies on green. The running month's name is red, like today everywhere else.
+ * A month as a quiet tile (unslop, Julian 10.12.): white with a hairline, its name, and one small bar per
+ * person colour, as tall as how much that person has on. The running month gets an ink ring, past months
+ * go quiet. A month with an Urlaub lies on green.
  */
 function Tile({ y, m, info, most, onPress }: { y: number; m: number; info: Month; most: number; onPress: () => void }) {
   const now = yearOf(TODAY) === y && monthIdx(TODAY) === m;
-  const full = most ? Math.max(info.n ? 0.12 : 0, info.n / most) : 0;
+  const past = !now && (y < yearOf(TODAY) || (y === yearOf(TODAY) && m < monthIdx(TODAY)));
+  const bars = Object.entries(info.by).sort((a, b) => b[1] - a[1]).slice(0, 4);
   return (
-    <View style={{ width: '33.333%', padding: 5 }}>
+    <View style={{ width: '25%', padding: 4 }}>
       <PressScale scale={0.96} onPress={onPress} accessibilityLabel={`${MONTHS[m]} ${y}`}
-        style={{ height: 92, borderRadius: 16, paddingHorizontal: 14, paddingTop: 12, backgroundColor: info.vac ? VAC : tokens.group }}>
-        <Txt size={15} line={20} weight={600} tracking={-0.18} color={now ? '#E5484D' : tokens.ink} numberOfLines={1}>{MONTHS_SHORT[m].replace('.', '')}</Txt>
-        <View style={{ height: 4, borderRadius: 2, backgroundColor: tokens.doneSoft, marginTop: 10, overflow: 'hidden' }}>
-          <View style={{ width: `${Math.round(full * 100)}%`, height: 4, borderRadius: 2, backgroundColor: tokens.ink }} />
-        </View>
-        <View style={{ flexDirection: 'row', gap: 4, marginTop: 8, height: 6 }}>
-          {info.dots.map((c, i) => <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c }} />)}
+        style={{ height: 72, borderRadius: 12, paddingHorizontal: 10, paddingTop: 9, backgroundColor: info.vac ? VAC : tokens.bg,
+          borderWidth: now ? 2 : 1, borderColor: now ? tokens.ink : tokens.doneSoft }}>
+        <Txt size={14} line={18} weight={500} color={past ? tokens.mute : tokens.ink} numberOfLines={1}>{MONTHS_SHORT[m].replace('.', '')}</Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 18, marginTop: 'auto', marginBottom: now ? 9 : 10 }}>
+          {bars.length ? bars.map(([c, k]) => (
+            <View key={c} style={{ flex: 1, height: Math.max(3, Math.round(18 * k / Math.max(1, most))), borderRadius: 2, backgroundColor: c, opacity: past ? 0.45 : 1 }} />
+          )) : <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: tokens.hair }} />}
         </View>
       </PressScale>
     </View>
@@ -82,7 +85,7 @@ export default function YearView() {
   const events = useCalEvents();
   const y = yearOf(day);
   const months = useMemo(() => monthsOf(events, y), [events, y]);
-  const most = Math.max(...months.map((x) => x.n));
+  const most = Math.max(1, ...months.flatMap((x) => Object.values(x.by)));
 
   // What the year still brings: Urlaube, Feiertage and Termine of more than one day.
   const ahead = useMemo(() => {
@@ -129,11 +132,11 @@ export default function YearView() {
   return (
     <>
       <GestureDetector gesture={pan} touchAction="pan-y">
-        <Animated.View onLayout={(e) => { W.value = e.nativeEvent.layout.width; }} style={[{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 }, slide]}>
+        <Animated.View onLayout={(e) => { W.value = e.nativeEvent.layout.width; }} style={[{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }, slide]}>
           {months.map((info, m) => <Tile key={`${y}-${m}`} y={y} m={m} info={info} most={most} onPress={() => open(m)} />)}
         </Animated.View>
       </GestureDetector>
-      <Txt size={14} line={20} color={tokens.sub} style={{ paddingTop: 10 }}>{tx('Balken zeigen, wie viel los ist. Grün markiert: Urlaub.', 'Bars show how busy a month is. Green marks a vacation.')}</Txt>
+      {months.some((x) => x.vac) ? <Txt size={13} line={18} color={tokens.mute} style={{ paddingTop: 8 }}>{tx('Grün: Urlaub', 'Green: vacation')}</Txt> : null}
       <SectionLabel>{tx('Was das Jahr noch bringt', 'Still ahead this year')}</SectionLabel>
       {ahead.length ? (
         <Rows>

@@ -222,7 +222,8 @@ export default function BuddyHost() {
     let t1: ReturnType<typeof setTimeout>, t2: ReturnType<typeof setTimeout>;
     onPrefsReady(() => {
       const n = Number(getPref('memoHint') ?? '0');
-      if (n >= 3) return;
+      // Unslop (Julian 10.12.): the hint shows once, on the very first start, not three times.
+      if (n >= 1) return;
       setPref('memoHint', String(n + 1));
       t1 = setTimeout(() => { setHint(true); hintA.value = withTiming(1, { duration: 240, easing: Easing.bezier(0.23, 1, 0.32, 1) }); buddyPoke(); }, 1600);
       t2 = setTimeout(() => { hintA.value = withTiming(0, { duration: 200 }); setTimeout(() => setHint(false), 220); }, 6200);

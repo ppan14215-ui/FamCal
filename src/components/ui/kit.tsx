@@ -96,7 +96,7 @@ export function Screen({ children, head, headEnd, tab, footer, bg = tokens.bg, g
   const own = useRef<ScrollView>(null);
   const ref = scrollRef ?? own;
   const track = useScroller(ref);
-  const bottom = end ?? (tab ? 110 + insets.bottom : footer ? 16 : 34 + insets.bottom) + padBottom + (footer ? 0 : dock);
+  const bottom = end ?? (tab ? 150 + insets.bottom : footer ? 16 : 34 + insets.bottom) + padBottom + (footer ? 0 : dock);
   const [area, setArea] = useState(0);
   const sized = (e: LayoutChangeEvent) => setArea(Math.round(e.nativeEvent.layout.height));
   // Content arrives instead of appearing (docs/MOTION.md).
@@ -127,13 +127,13 @@ export function Screen({ children, head, headEnd, tab, footer, bg = tokens.bg, g
  * dem orangen Button Einfluss"): semibold, no period. A short info stands behind it on the same line, a long one
  * under it. `dot` is kept for callers and ignored.
  */
-export function H1({ children, sub, right, size = 34 }: { children: React.ReactNode; sub?: string; right?: React.ReactNode; size?: number; dot?: string }) {
+export function H1({ children, sub, right, size = 30 }: { children: React.ReactNode; sub?: string; right?: React.ReactNode; size?: number; dot?: string }) {
   // Brand (27.11.): a short grey line above (date, count, context), the title big and tight under it.
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, minHeight: 40 }}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        {sub ? <Txt size={15} line={20} weight={500} color={tokens.sub} numberOfLines={1}>{sub}</Txt> : null}
-        <Txt size={size} line={Math.round(size * 1.12)} weight={700} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1 }}>{children}</Txt>
+        {sub ? <Txt size={14} line={20} color={tokens.mute} numberOfLines={1}>{sub}</Txt> : null}
+        <Txt size={size} line={Math.round(size * 1.2)} weight={500} tracking={-0.02 * size} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1 }}>{children}</Txt>
       </View>
       {right}
     </View>

@@ -36,6 +36,7 @@ import { TODAY, addDays, daysBetween, dayNum, weekday, monday, WD_SHORT, WD_LONG
 import { tx, EN } from '../../i18n/lang';
 import type { CalEvent, Task, Item } from '../../state/types';
 import { dropEvent } from './DayView';
+import { noteScroll } from '../../lib/navCollapse';
 
 const RED = '#E5484D';
 const byStart = (a: CalEvent, b: CalEvent) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
@@ -205,7 +206,7 @@ export function TodayList() {
   const born = useRef(Date.now());
   const arrive = (i: number) => (Date.now() - born.current < 1200 ? rise(i) : undefined);
   return (
-    <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: navTop(insets.bottom) + 40 }}>
+    <ScrollView onScroll={(e) => noteScroll(e.nativeEvent.contentOffset.y)} scrollEventThrottle={32} style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: navTop(insets.bottom) + 40 }}>
       {day === TODAY ? <FristHint /> : null}
       {info ? <Txt size={13} line={17} color={tokens.sub} numberOfLines={1} style={{ paddingBottom: 10 }}>{info}</Txt> : null}
       {items.length ? <DayGroup items={items} day={day} now={day === TODAY ? now : undefined} arrive={arrive} />
@@ -321,7 +322,7 @@ export function WeekList() {
   const arrive = (i: number) => (Date.now() - born.current < 1200 ? rise(i) : undefined);
   let n = 0;
   return (
-    <ScrollView ref={ref} style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: navTop(insets.bottom) + 320 }}>
+    <ScrollView ref={ref} onScroll={(e) => noteScroll(e.nativeEvent.contentOffset.y)} scrollEventThrottle={32} style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: navTop(insets.bottom) + 320 }}>
       {days.map((d, i) => {
         const { items, info } = lists[i];
         const base = n;

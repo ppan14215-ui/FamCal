@@ -22,7 +22,7 @@ import { router } from 'expo-router';
 import Txt from '../../components/ui/Txt';
 import { ClayIcon } from '../../components/ui/Clay';
 import Stripes from '../../components/Stripes';
-import { tokens, tint } from '../../theme';
+import { tokens, tint, blend } from '../../theme';
 import { useStore, actions, toast } from '../../state/store';
 import { keepPhoneEdit } from '../../lib/phoneSync';
 import type { CalEvent } from '../../state/types';
@@ -244,18 +244,17 @@ export default function WeekView({ n }: { n: 3 | 7 }) {
                     const l = evLane.get(e);
                     const slim = !!l && l.lanes > 1;
                     return (
-                      <Drag key={e.id} e={e} days={days} col={days.indexOf(d)} step={(colsW + 3) / n} HP={HP} dragging={dragging} onLift={setLiftCol} style={{ ...place(l, 2), top: top(e.start) + 2, height: h, backgroundColor: evTint(e), ...(slim ? { paddingHorizontal: 2 } : null), ...(evShared(e) ? sharedBorder() : { borderLeftWidth: 3, borderLeftColor: evInk(e) }) }}>
+                      <Drag key={e.id} e={e} days={days} col={days.indexOf(d)} step={(colsW + 3) / n} HP={HP} dragging={dragging} onLift={setLiftCol} style={{ ...place(l, 2), top: top(e.start) + 2, height: h, backgroundColor: evShared(e) ? evTint(e) : blend(evTint(e), tokens.bg, 0.72), ...(slim ? { paddingHorizontal: 2 } : null), ...(evShared(e) ? sharedBorder() : { borderLeftWidth: 3, borderLeftColor: evInk(e) }) }}>
                         {/* Narrow columns clip one line like Apple and Google; a word is never broken into single letters (Julian 30.10.). */}
                         {wide ? (
                           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
                             {!slim && h >= 24 ? <ClayIcon name={e.icon} size={16} /> : null}
-                            <Txt size={12.5} line={16} weight={600} numberOfLines={slim ? 1 : Math.max(1, Math.floor(h / 17) - 1)} ellipsizeMode="tail" textBreakStrategy="simple" android_hyphenationFrequency="none" style={{ flex: 1 }}>{e.title}</Txt>
+                            <Txt size={12.5} line={16} weight={500} color={evShared(e) ? undefined : evInk(e)} numberOfLines={slim ? 1 : Math.max(1, Math.floor(h / 17) - 1)} ellipsizeMode="tail" textBreakStrategy="simple" android_hyphenationFrequency="none" style={{ flex: 1 }}>{e.title}</Txt>
                           </View>
                         ) : (
                           <>
-                            {/* A week's columns are narrow: the icon says what it is, one short word under it when there is room. */}
-                            {!slim && h >= 36 ? <ClayIcon name={e.icon} size={15} /> : null}
-                            <Txt size={10.5} line={13} weight={700} numberOfLines={1} ellipsizeMode="clip" textBreakStrategy="simple" android_hyphenationFrequency="none">{SHORT[e.title] ?? e.title.split(' ')[0]}</Txt>
+                            {/* Unslop (Julian 10.12.): the whole title, wrapped over as many lines as the block holds, instead of one clipped word. */}
+                            <Txt size={10.5} line={13} weight={500} color={evShared(e) ? undefined : evInk(e)} numberOfLines={Math.max(1, Math.floor((h - 6) / 13))} ellipsizeMode="tail" textBreakStrategy="simple" android_hyphenationFrequency="normal">{e.title}</Txt>
                           </>
                         )}
                         {!slim || wide ? <View pointerEvents="none" style={{ position: 'absolute', top: 2, right: 2 }}><Origin e={e} size={wide ? 12 : 10} /></View> : null}
@@ -281,8 +280,8 @@ export default function WeekView({ n }: { n: 3 | 7 }) {
           {/* Now: one orange line across the days with its dot on the rail (Julian 14.11.). */}
           {days.includes(TODAY) && nowMin >= FROM * 60 && nowMin <= TO * 60 ? (
             <View pointerEvents="none" style={{ position: 'absolute', left: RAIL - 4, right: 0, top: nowTop }}>
-              <View style={{ position: 'absolute', left: 0, right: 0, top: -0.75, height: 1.5, borderRadius: 1, backgroundColor: tokens.accent }} />
-              <View style={{ position: 'absolute', left: -3, top: -3.5, width: 7, height: 7, borderRadius: 4, backgroundColor: tokens.accent }} />
+              <View style={{ position: 'absolute', left: 0, right: 0, top: -1, height: 2, borderRadius: 1, backgroundColor: tokens.glow }} />
+              <View style={{ position: 'absolute', left: -4, top: -4, width: 8, height: 8, borderRadius: 4, backgroundColor: tokens.glow }} />
             </View>
           ) : null}
         </View>

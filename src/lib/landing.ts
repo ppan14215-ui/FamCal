@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import type { View, ScrollView } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import { noteScroll } from './navCollapse';
 
 const nodes = new Map<string, View>();
 type Scroller = { ref: React.RefObject<ScrollView | null>; y: React.MutableRefObject<number> };
@@ -40,7 +41,7 @@ export function useScroller(ref: React.RefObject<ScrollView | null>) {
     setUnder(y.current > 4);
     return () => { if (scroller === me) scroller = null; };
   }, [ref]));
-  return (v: number) => { y.current = v; if (scroller && scroller === mine.current) setUnder(v > 4); };
+  return (v: number) => { y.current = v; if (scroller && scroller === mine.current) { setUnder(v > 4); noteScroll(v); } };
 }
 
 export type Pt = { x: number; y: number };

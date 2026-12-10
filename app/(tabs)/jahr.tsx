@@ -18,7 +18,7 @@ import { Avatar, usePersons } from '../../src/components/ui/Person';
 import { tokens, type PersonId } from '../../src/theme';
 import { actions, useStore } from '../../src/state/store';
 import { TODAY, daysBetween, MONTHS_SHORT, monthIdx, dayNum } from '../../src/lib/dates';
-import { addMonths } from '../../src/data/firstYear';
+import { addMonths, firstYear } from '../../src/data/firstYear';
 import { haptics } from '../../src/lib/haptics';
 import { tx } from '../../src/i18n/lang';
 import type { Milestone } from '../../src/state/types';
@@ -202,10 +202,37 @@ function Ask() {
           {tx('Sag mir, wann euer Kind kam oder kommt. Dann lege ich euch das ganze erste Jahr an: Fristen, U Termine und Impfungen.', 'Tell me when your child was born or is due. Then I set up your whole first year: deadlines, check-ups and vaccinations.')}
         </Txt>
       </View>
+      <Preview />
       <Seg items={[{ key: 'da', label: tx('Schon da', 'Already here') }, { key: 'bald', label: tx('Noch unterwegs', 'On the way') }]} value={here} onChange={(k) => { setHere(k); setDay(null); }} height={36} />
-      <Field label={tx('Name (geht auch später)', 'Name (can wait)')} value={name} onChangeText={setName} placeholder={tx('z. B. Emil', 'e.g. Emil')} />
+      <Field label={tx('Name, geht auch später', 'Name, can wait')} value={name} onChangeText={setName} placeholder={tx('z. B. Emil', 'e.g. Emil')} />
       <DateField key={here} label={here === 'da' ? tx('Geburtstag', 'Birthday') : tx('Errechneter Termin', 'Due date')} value={day} onChange={setDay} past={here === 'da'} />
       <Btn label={tx('Erstes Jahr anlegen', 'Set up the first year')} onPress={go} disabled={!day} />
     </>
+  );
+}
+
+/**
+ * Unslop (Julian 10.12.): before anything is entered, show what the first year will hold, taken from the same
+ * plan the app builds (firstYear.ts) for a child born today, so the form has a reason. Quiet, nothing to tap.
+ */
+function Preview() {
+  const all = firstYear({ name: '', born: TODAY }).milestones.slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+  const show = all.slice(0, 5);
+  const when = (d: string) => {
+    const n = daysBetween(TODAY, d);
+    return n < 28 ? tx(`Tag ${n}`, `Day ${n}`) : tx(`Monat ${Math.max(1, Math.round(n / 30.44))}`, `Month ${Math.max(1, Math.round(n / 30.44))}`);
+  };
+  return (
+    <View style={{ paddingLeft: 22, paddingVertical: 4 }}>
+      <View style={{ position: 'absolute', left: 6, top: 14, bottom: 14, width: 2, borderRadius: 1, backgroundColor: tokens.hair }} />
+      {show.map((m) => (
+        <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 36, gap: 12 }}>
+          <View style={{ position: 'absolute', left: -20, width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: tokens.doneSoft, backgroundColor: tokens.bg }} />
+          <Txt size={15} line={20} color={tokens.sub} numberOfLines={1} style={{ flex: 1 }}>{m.title}</Txt>
+          <Txt size={13} line={18} color={tokens.mute} style={{ fontVariant: ['tabular-nums'] }}>{when(m.date)}</Txt>
+        </View>
+      ))}
+      {all.length > show.length ? <Txt size={14} line={20} color={tokens.mute} style={{ paddingTop: 4 }}>{tx(`und ${all.length - show.length} weitere`, `and ${all.length - show.length} more`)}</Txt> : null}
+    </View>
   );
 }

@@ -17,6 +17,7 @@ import { Pair, Avatar } from '../../src/components/ui/Person';
 import PressScale from '../../src/components/ui/PressScale';
 import ItemRow from '../../src/components/ItemRow';
 import AddInline from '../../src/components/AddInline';
+import Pin from '../../src/components/buddy/Pin';
 import { HintLine } from '../../src/components/HintCard';
 import { tokens, fonts, motion, easing, swapIn, persons, glass, allColors } from '../../src/theme';
 import { useListLook } from '../../src/lib/look';
@@ -77,7 +78,7 @@ export default function Listen() {
   return (
     <Screen tab gap={12} head={
       <>
-        <H1 sub={n ? tx(`${n} offen`, `${n} open`) : tx('Alles erledigt', 'All done')} right={<HeaderRight />}>{tx('Listen', 'Lists')}</H1>
+        <H1 sub={n ? tx(`${n} offen`, `${n} open`) : tx('Nichts offen', 'Nothing open')} right={<HeaderRight />}>{tx('Listen', 'Lists')}</H1>
         <Tabs items={items} value={tab} onChange={(k) => { haptics.select(); setTab(k as 'listen' | 'aufgaben'); if (k === 'aufgaben') actions.setActiveList('aufgaben'); }} />
       </>
     }>
@@ -99,10 +100,13 @@ function Todos({ list, tasks }: { list?: List; tasks: Task[] }) {
       {tasks.length ? <Aufgaben tasks={tasks} /> : null}
       {list ? <Packliste list={list} /> : null}
       {!list && !tasks.length ? (
-        <>
-          <Txt size={15} line={21} color={tokens.sub}>{tx('Noch keine Aufgaben. Sag Memo zum Beispiel: „Kindergeld beantragen, macht Julian“.', 'No to-dos yet. Tell Memo for example: "Apply for child benefit, Julian does it".')}</Txt>
-          <AddInline flat placeholder={tx('Aufgabe hinzufügen …', 'Add a to-do …')} onAdd={create} />
-        </>
+        // Unslop (Julian 10.12.): an empty state with Memo, one line on what to say, and the field to add one.
+        <View style={{ alignItems: 'center', paddingTop: 72, gap: 12 }}>
+          <Pin size={64} mood="idle" ground={tokens.bg} />
+          <Txt size={18} line={24} weight={500} center>{tx('Keine Aufgaben', 'No to-dos')}</Txt>
+          <Txt size={15} line={22} color={tokens.sub} center style={{ maxWidth: 300 }}>{tx('Sag Memo zum Beispiel: Kindergeld beantragen, macht Julian', 'Tell Memo for example: apply for child benefit, Julian does it')}</Txt>
+          <View style={{ alignSelf: 'stretch', marginTop: 8 }}><AddInline flat placeholder={tx('Aufgabe hinzufügen', 'Add a to-do')} onAdd={create} /></View>
+        </View>
       ) : null}
     </>
   );

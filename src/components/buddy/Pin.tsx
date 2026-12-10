@@ -70,6 +70,8 @@ export type PinProps = {
   /** Breathes while at rest (1 %, evenly). Only for a big Memo: it keeps the frames running. */
   breathe?: boolean;
   color?: string;
+  /** Eye colour; by default the page colour on ink, white on any other body. */
+  eye?: string;
   ground?: string;
   /** The loading bubble (klar): the eyes are three dots in a line that take turns, whatever the mood. */
   load?: boolean;
@@ -84,7 +86,7 @@ export default function Pin(props: PinProps) {
   const own = useMemoColor();
   const color = props.color ?? own;
   // On ink the eyes take the page colour (so dark mode flips); on a bubble colour they are white.
-  const eye = color === tokens.ink ? tokens.onInk : '#FFFFFF';
+  const eye = props.eye ?? (color === tokens.ink ? tokens.onInk : '#FFFFFF');
   if (props.still || reduced) return <Still size={props.size ?? 40} mood={props.mood ?? 'idle'} color={color} eye={eye} gaze={props.gaze} style={props.style} />;
   return <Live {...props} color={color} eye={eye} ground={props.ground ?? tokens.row} />;
 }
