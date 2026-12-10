@@ -542,7 +542,8 @@ function Probe({ me, du, familie, ev, setEv, docked, setDocked, pad, onDone }: {
   // In the bar Memo is the big button in the middle and stands above its edge, with the label over him: the examples
   // stay clear of both.
   const mitte = useNavLook() === 'mitte';
-  const foot = klarFoot(insets.bottom) + navH() + (mitte ? 43 : 12);
+  // The bar is the dark base with the input row over the tabs (10.12.): the examples and the hint stay over the base.
+  const foot = klarFoot(insets.bottom) + navH() + (mitte ? 73 : 12);
   // The room under the calendar is the same in every phase (examples over the pill, or the question with its two
   // buttons), so the calendar never changes its size while you watch it.
   const zone = Math.max(22 + 8 + 40 + 46 + foot, 8 + 42 + 12 + 50 + 12 + 22 + pad);
@@ -650,10 +651,10 @@ function TapHint({ x, y, mid }: { x: number; y: number; mid?: boolean }) {
   useEffect(() => { k.value = withTiming(1, { duration: 320, easing: out }); }, []);
   const st = useAnimatedStyle(() => ({ opacity: k.value, transform: [{ translateY: reduced ? 0 : (1 - k.value) * -8 }] }));
   const w = 178;
-  // Over the pill's Memo at its right end, or right over the bar's big Memo in the middle.
+  // Over the pill's Memo at its right end, or in the middle over the bar's base, pointing down at Memo.
   const left = Math.max(12, Math.min(width - w - 12, mid ? x - w / 2 : x - w + 34));
   return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left, top: y - insets.top - 52 - 34 - (mid ? 54 : 46), width: w, alignItems: 'flex-end' }, st]}>
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left, top: y - insets.top - 52 - 34 - (mid ? 94 : 46), width: w, alignItems: 'flex-end' }, st]}>
       <View style={{ backgroundColor: tokens.ink, borderRadius: 14, paddingHorizontal: 12, height: 34, justifyContent: 'center', alignSelf: 'stretch', alignItems: 'center' }}>
         <Txt size={13.5} weight={600} color={tokens.onInk}>{tx('Antippen und sprechen', 'Tap and speak')}</Txt>
       </View>
