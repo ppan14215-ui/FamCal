@@ -461,15 +461,19 @@ function Words({ text, size, line }: { text: string; size: number; line: number 
   );
 }
 
+/** Julian 13.12. (two layers): the chat on the dark area; Memo beside his bubbles is drawn white with ink eyes there. */
+export const OnInk = React.createContext(false);
+
 export function Reply({ text, live, fresh, bare, flow }: { text?: string; live?: boolean; fresh?: boolean; /** Words arrive one by one (a just-given answer). */ flow?: boolean; /** In the chat log: Memo and his words as one plain line on the ground, as in the klar draft. */ bare?: boolean }) {
   // The blob (Julian 07.11.): squashes while it thinks, ^^ when it has answered; older cards hold still.
   const mood = live ? (text ? 'happy' : 'think') : 'idle';
   const minimal = useMascot() === 'minimal';
+  const ink = React.useContext(OnInk);
   // Julian 14.11.: "the chat message from the Assistent need to have their own chat background just like any other
   // chat". A quiet grey bubble, flat like mine, its tail towards Memo, who stands at its foot as my own tail sits at the foot of mine.
   if (bare) return (
     <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'flex-end', gap: MEMO_GAP }}>
-      {minimal ? null : <View style={{ marginBottom: 9 }}><Pin mood={mood} size={MEMO} shadow={false} still={!live} /></View>}
+      {minimal ? null : <View style={{ marginBottom: 9 }}><Pin mood={mood} size={MEMO} shadow={false} still={!live} color={ink ? '#FFFFFF' : undefined} eye={ink ? '#14302F' : undefined} ground={ink ? '#14302F' : undefined} /></View>}
       <View style={[BUBBLE, { backgroundColor: tokens.chipBg }]}>
         {text ? (live || flow ? <Words text={text} size={17} line={24} /> : <Animated.View entering={swapIn}><Txt size={17} line={24}>{text}</Txt></Animated.View>) : <View style={{ paddingVertical: 8, paddingHorizontal: 2 }}><Dots /></View>}
       </View>

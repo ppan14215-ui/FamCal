@@ -11,7 +11,7 @@
  * edge or a flick faster than 300 px/s. The keyboard still pushes the bar away while typing.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Platform, Pressable, BackHandler, useWindowDimensions } from 'react-native';
+import { View, Platform, Pressable, BackHandler, Keyboard, useWindowDimensions } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withTiming, withSpring, withDelay, withSequence, Easing, useReducedMotion, interpolate, Extrapolation, FadeIn } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -37,7 +37,10 @@ import { usePrivat } from '../lib/privat';
 import { router } from 'expo-router';
 import { useNavLook, navLook } from '../lib/look';
 import { useStore } from '../state/store';
-import { useRowTucked, openRow } from '../lib/navCollapse';
+import { useStufe, getStufe, setStufe, type Stufe } from '../lib/ebene';
+import { ChatVerlauf } from './MemoVerlauf';
+import FeldHoeren, { feldHoert } from './FeldHoeren';
+import { getSpeak } from '../lib/speak';
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
 export const TABS: { name: string; key: string; icon: LineName }[] = [
@@ -63,9 +66,9 @@ const ON_W = 128;
 /** The bar (Memo in the middle) reaches this far above the nav row. */
 const BAR_UP = 8;
 /** Julian 10.12.: the input row in the dark base, above the icons (field 44 and its air). */
-const ROW = 56;
+const GRIP_UP = 16;
 export const klarFoot = (insetBottom: number) => Math.max(insetBottom, 10) + 8;
-export const navTop = (insetBottom: number) => (navStyle() === 'klar' ? klarFoot(insetBottom) + navH() + (navLook() === 'mitte' ? ROW : 0) : navStyle() === 'pill' ? Math.max(insetBottom, 12) + 10 + navH() : navStyle() === 'bar' ? Math.max(insetBottom, 8) + 4 + navH() : Math.max(insetBottom, 4) + navH());
+export const navTop = (insetBottom: number) => (navStyle() === 'klar' ? klarFoot(insetBottom) + navH() + (navLook() === 'mitte' ? GRIP_UP : 0) : navStyle() === 'pill' ? Math.max(insetBottom, 12) + 10 + navH() : navStyle() === 'bar' ? Math.max(insetBottom, 8) + 4 + navH() : Math.max(insetBottom, 4) + navH());
 
 /** The pill's width before it is measured: one open tab and the others as icons. */
 const PILL_W = ON_W + 56 * (TABS.length - 1) + 4 + 10;
@@ -417,7 +420,7 @@ export function KlarPill({ current, onTab, bar }: { current?: string; onTab?: (n
   // Julian 17.11.: "anytime I open memo the input also jumps".)
   const tell = () => { if (mitte) { setMemoOut({ dx: 0, k: BIG / (navH() - 10), dy: BIG_UP }); return; } if (pillW.current && memoAt.current) setMemoOut({ dx: Math.round((memoAt.current - pillW.current / 2) * 2) / 2, k: mitte ? BIG / (navH() - 10) : 1, dy: mitte ? BIG_UP : 0 }); };
   useEffect(() => { tell(); }, [mitte]);
-  if (mitte) return <SockelBar current={current} onTab={onTab} hide={hide} away={away} kick={kick} />;
+  if (mitte) return <SockelBar current={current} onTab={onTab} kick={kick} />;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
       <Animated.View pointerEvents={away ? 'none' : 'box-none'} style={[{ position: 'absolute', left: 0, right: 0, bottom: klarFoot(insets.bottom), alignItems: 'center' }, hide]}>
@@ -460,29 +463,62 @@ function KlarTab({ on, icon, label, onPress, bare }: { on: boolean; icon: LineNa
 }
 
 /**
- * Julian 10.12.2026 ("I like the new ui nav concept"): the content ends on a white card with round corners over a dark
- * base. In the base an input row ("Sag Memo, was ansteht", plus on the left, microphone on the right) and under it the
- * icons without words, a dot under the open one. Memo is a white pill in the middle with his eyes in ink; his moods stay.
- * Scrolling down slides the input row behind the icons, scrolling up or a tap on Memo brings it back. Pushing up on the
- * bar opens Memo's sheet like before. Transform and opacity only, 200 ms.
+ * Julian 13.12.2026 ("zwei Ebenen", replaces the bar of 10.12.): the white content above, the dark area below. The dark
+ * area pushes the white card's round edge up; it never lies over the page as a sheet. Three stages (src/lib/ebene.ts):
+ * collapsed (only the tabs and Memo, no field), half (the chat field above the tabs), full (the chat in the dark area,
+ * about a quarter of the white stays). Pull at the line or the tabs; a tap on Memo goes one stage up, a long press
+ * speaks; back goes one stage down. The tabs and Memo always stay at the bottom. Speaking happens in the field
+ * (FeldHoeren). Transform and opacity only.
  */
 const SOCKEL = '#14302F';
-const PILL_W2 = 84, PILL_H2 = 44, MEMO_BOX = 40, LIP = 28;
-const TUCK = { duration: 200, easing: EASE_OUT };
-function SockelBar({ current, onTab, hide, away, kick }: { current?: string; onTab?: (name: string) => void; hide: any; away: boolean; kick: SharedValue<number> }) {
+const PILL_W2 = 84, PILL_H2 = 44, MEMO_BOX = 40, LIP = 28, GRIP = 16, FELD = 52;
+const STEP = { duration: 260, easing: Easing.bezier(0.32, 0.72, 0, 1) };
+function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: string) => void; kick: SharedValue<number> }) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const priv = usePrivat();
-  const tucked = useRowTucked();
-  const foot = klarFoot(insets.bottom);
-  const k = useSharedValue(tucked ? 1 : 0);
+  const { height: SH } = useWindowDimensions();
   const reduced = useReducedMotion();
-  useEffect(() => { k.value = reduced ? (tucked ? 1 : 0) : withTiming(tucked ? 1 : 0, TUCK); }, [tucked]);
-  // A new tab starts with the row out.
-  useEffect(() => { openRow(); }, [current]);
+  const live = !!onTab;
+  const stufe = useStufe();
+  const s = live ? stufe : 0;
+  const foot = klarFoot(insets.bottom);
+  const H0 = foot + navH() + GRIP;
+  const H1 = H0 + FELD;
+  const H2 = Math.max(H1 + 160, Math.round(SH * 0.75));
+  const dockTop = useDockTop();
+  const speaking = feldHoert(useSpeak().phase);
+  const bar = useBarMode();
+  // Something wants the field (a long press, a picture from Plus, a thread picked up): at least half.
+  useEffect(() => { if (live && (bar === 'input' || speaking) && getStufe() === 0) setStufe(1); }, [bar, speaking, live]);
+  useEffect(() => { if (s === 0) { Keyboard.dismiss(); setBarMode('rest'); } }, [s]);
+  // The field and whatever the Dock shows above it (a question, the card with Undo, the keyboard) stay on the dark.
+  const target = s === 0 ? H0 : Math.max(s === 1 ? H1 : H2, Math.min(SH - 120, dockTop + 14));
+  const hv = useSharedValue(target);
+  const dragging = useSharedValue(0);
+  useEffect(() => { if (!dragging.value) hv.value = reduced ? target : withTiming(target, STEP); }, [target]);
   useEffect(() => { setMemoOut({ dx: 0, k: MEMO_BOX / (navH() - 10), dy: 0 }); }, []);
-  const base = useAnimatedStyle(() => ({ transform: [{ translateY: k.value * (ROW - 4) }] }));
-  const row = useAnimatedStyle(() => ({ opacity: 1 - k.value, transform: [{ translateY: k.value * (ROW - 16) }, { scale: 1 - 0.04 * k.value }] as any }));
+  useEffect(() => {
+    if (!live || s === 0) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (feldHoert(getSpeak().phase)) return false; setStufe((s - 1) as Stufe); return true; });
+    return () => sub.remove();
+  }, [s, live]);
+  const go = (n: number) => { haptics.select(); if (n === getStufe()) hv.value = withTiming(n === 0 ? H0 : n === 1 ? H1 : H2, STEP); setStufe(n as Stufe); };
+  const H0v = H0, H1v = H1, H2v = H2;
+  const start = useSharedValue(0);
+  const pull = Gesture.Pan().enabled(live && !priv.ohneKi).activeOffsetY([-10, 10]).failOffsetX([-24, 24])
+    .onBegin(() => { start.value = hv.value; })
+    .onStart(() => { dragging.value = 1; })
+    .onUpdate((e) => { hv.value = Math.min(H2v + 24, Math.max(H0v - 12, start.value - e.translationY)); })
+    .onEnd((e) => {
+      dragging.value = 0;
+      const p = hv.value - e.velocityY * 0.15;
+      const n = Math.abs(p - H0v) < Math.abs(p - H1v) ? 0 : Math.abs(p - H1v) < Math.abs(p - H2v) ? 1 : 2;
+      scheduleOnRN(go, n);
+    });
+  const panel = useAnimatedStyle(() => ({ transform: [{ translateY: SH - hv.value }] }));
+  const field = useAnimatedStyle(() => ({ opacity: interpolate(hv.value, [H0v, H1v], [0, 1], Extrapolation.CLAMP) }));
+  const log = useAnimatedStyle(() => ({ opacity: interpolate(hv.value, [H1v + 40, H2v], [0, 1], Extrapolation.CLAMP) }));
   const give = useAnimatedStyle(() => ({ transform: [{ translateY: 2.5 * Math.max(0, kick.value) }] as any }));
   const at = Math.max(0, ['kalender', 'jahr', '', 'listen', 'einstellungen'].indexOf(current ?? ''));
   const dotX = useSharedValue(at);
@@ -490,9 +526,14 @@ function SockelBar({ current, onTab, hide, away, kick }: { current?: string; onT
   const [w, setW] = useState(0);
   const col = (w - 12) / 5;
   const dot = useAnimatedStyle(() => ({ transform: [{ translateX: 6 + col * dotX.value + col / 2 - 2 }] }));
-  const openSheet = () => { if (priv.ohneKi || !onTab) return; haptics.tap(); setBarMode('input'); };
-  const swipeUp = Gesture.Pan().activeOffsetY(-12).failOffsetX([-24, 24])
-    .onEnd((e) => { if (e.translationY < -28 || e.velocityY < -600) scheduleOnRN(openSheet); });
+  const memoTap = () => {
+    if (!live) return;
+    if (priv.ohneKi) { router.push('/neu'); return; }
+    haptics.tap();
+    const n = getStufe();
+    setStufe(n === 0 ? 1 : n === 1 ? 2 : 1);
+  };
+  const memoLong = () => { if (!live || priv.ohneKi) return; if (getStufe() === 0) setStufe(1); buddyTalk(); };
   const icon = (name: string) => {
     const tab = TABS.find((x) => x.name === name)!;
     const on = current === name;
@@ -505,56 +546,48 @@ function SockelBar({ current, onTab, hide, away, kick }: { current?: string; onT
       </PressScale>
     );
   };
-  const H = foot + navH() + ROW;
+  const tabbed = current === 'kalender' || current === 'jahr' || current === 'listen' || current === 'einstellungen';
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-      <Animated.View pointerEvents={away ? 'none' : 'box-none'} onLayout={(e) => setW(e.nativeEvent.layout.width)}
-        style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, height: H + LIP }, hide]}>
-        <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, give]}>
-          {/* The base and the white card's round corners over it; it slides down with the row, the icons stay. */}
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: LIP, bottom: -ROW }, base]}>
-            <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: SOCKEL }} />
-            {[0, 1].map((side) => (
-              <View key={side} style={{ position: 'absolute', top: -LIP, [side ? 'right' : 'left']: 0, width: LIP, height: LIP, overflow: 'hidden', backgroundColor: SOCKEL } as any}>
-                <View style={{ position: 'absolute', top: -LIP, [side ? 'right' : 'left']: 0, width: LIP * 2, height: LIP * 2, borderRadius: LIP, backgroundColor: tokens.bg } as any} />
-              </View>
-            ))}
-          </Animated.View>
-          {/* The input row: plus, the words, the microphone. */}
-          <Animated.View pointerEvents={tucked ? 'none' : 'box-none'} style={[{ position: 'absolute', left: 14, right: 14, top: LIP + 6, height: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }, row]}>
-            <PressScale scale={0.9} accessibilityRole="button" accessibilityLabel={tx('Neu', 'New')} onPress={() => { haptics.tap(); router.push('/neu'); }}
-              style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' }}>
-              <LineIcon name="plus" size={20} color="#FFFFFF" />
-            </PressScale>
-            <View style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.1)', flexDirection: 'row', alignItems: 'center', paddingRight: 4 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel={tx('Sag Memo, was ansteht', 'Tell Memo what is coming up')}
-                onPress={() => { if (priv.ohneKi) { router.push('/neu'); return; } haptics.tap(); buddyKeys(); }}
-                style={{ flex: 1, height: 44, justifyContent: 'center', paddingLeft: 16 }}>
-                <Txt size={15} color="rgba(255,255,255,0.6)" numberOfLines={1}>{tx('Sag Memo, was ansteht', 'Tell Memo what is coming up')}</Txt>
-              </Pressable>
-              {priv.ohneKi ? null : (
-                <PressScale scale={0.88} accessibilityRole="button" accessibilityLabel={tx('Sprechen', 'Speak')} onPress={() => { haptics.tap(); buddyTalk(); }}
-                  style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }}>
-                  <LineIcon name="mic" size={20} color="#FFFFFF" />
-                </PressScale>
-              )}
+      <Animated.View pointerEvents="box-none" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, give]}>
+        {/* The dark area: its top edge is the end of the white card (round corners cut into it). */}
+        <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: SH + 40 }, panel]}>
+          <View pointerEvents={s > 0 ? 'auto' : 'none'} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: SOCKEL }} />
+          {[0, 1].map((side) => (
+            <View key={side} pointerEvents="none" style={{ position: 'absolute', top: -LIP, [side ? 'right' : 'left']: 0, width: LIP, height: LIP, overflow: 'hidden', backgroundColor: SOCKEL } as any}>
+              <View style={{ position: 'absolute', top: -LIP, [side ? 'right' : 'left']: 0, width: LIP * 2, height: LIP * 2, borderRadius: LIP, backgroundColor: tokens.bg } as any} />
             </View>
-          </Animated.View>
-          <GestureDetector gesture={swipeUp}>
-            <View pointerEvents={onTab ? 'auto' : 'none'} accessibilityRole="tablist" style={{ position: 'absolute', left: 0, right: 0, bottom: foot, height: navH(), flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 }}>
-              {icon('kalender')}{icon('jahr')}
-              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                <View style={{ width: PILL_W2, height: PILL_H2, borderRadius: PILL_H2 / 2, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-                  <MemoMic seat box={MEMO_BOX} size={MEMO_BOX / 0.8} color="#FFFFFF" eye={SOCKEL} ground="#FFFFFF"
-                    onPress={() => { if (priv.ohneKi) { router.push('/neu'); return; } openRow(); openSheet(); }}
-                    onLongPress={priv.ohneKi ? undefined : buddyKeys} />
-                </View>
-              </View>
-              {icon('listen')}{icon('einstellungen')}
-              {w ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, bottom: 4, width: 4, height: 4, borderRadius: 2, backgroundColor: '#FFFFFF', opacity: current === 'kalender' || current === 'jahr' || current === 'listen' || current === 'einstellungen' ? 1 : 0 }, dot]} /> : null}
+          ))}
+          {/* The chat, only in the full stage. It ends right above the field. */}
+          {live && s > 0 ? (
+            <Animated.View pointerEvents={s === 2 ? 'box-none' : 'none'} style={[{ position: 'absolute', left: 0, right: 0, top: GRIP + 6, height: Math.max(0, H2 - H1 - 6) }, log]}>
+              <ChatVerlauf />
+            </Animated.View>
+          ) : null}
+          <GestureDetector gesture={pull}>
+            <View accessibilityRole="adjustable" accessibilityLabel={tx('Memo hochziehen', 'Pull Memo up')} style={{ position: 'absolute', left: 0, right: 0, top: -LIP, height: LIP + GRIP + 10, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 12 }}>
+              <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)' }} />
             </View>
           </GestureDetector>
         </Animated.View>
+        {/* Speaking stands where the field stands (Julian 13.12.: no white screen of its own). */}
+        {live ? (
+          <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 14, right: 14, bottom: foot + navH() + 4 }, field]}>
+            <FeldHoeren />
+          </Animated.View>
+        ) : null}
+        <GestureDetector gesture={pull}>
+          <View pointerEvents={live ? 'auto' : 'none'} accessibilityRole="tablist" style={{ position: 'absolute', left: 0, right: 0, bottom: foot, height: navH(), flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 }}>
+            {icon('kalender')}{icon('jahr')}
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: PILL_W2, height: PILL_H2, borderRadius: PILL_H2 / 2, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                <MemoMic seat box={MEMO_BOX} size={MEMO_BOX / 0.8} color="#FFFFFF" eye={SOCKEL} ground="#FFFFFF" onPress={memoTap} onLongPress={priv.ohneKi ? undefined : memoLong} />
+              </View>
+            </View>
+            {icon('listen')}{icon('einstellungen')}
+            {w ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, bottom: 4, width: 4, height: 4, borderRadius: 2, backgroundColor: '#FFFFFF', opacity: tabbed ? 1 : 0 }, dot]} /> : null}
+          </View>
+        </GestureDetector>
       </Animated.View>
     </View>
   );

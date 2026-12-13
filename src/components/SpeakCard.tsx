@@ -31,6 +31,7 @@ import { useSpeak, speakOpen, speakHandlers, setSpeak, getSpeak, type SpeakAsk }
 import { hm } from '../lib/dates';
 import { haptics } from '../lib/haptics';
 import { tx } from '../i18n/lang';
+import { navLook } from '../lib/look';
 
 const OPEN = { duration: 360, easing: Easing.bezier(0.32, 0.72, 0, 1) };
 const CLOSE = { duration: 260, easing: Easing.bezier(0.32, 0.72, 0, 1) };
@@ -138,6 +139,8 @@ function KlarCard({ seat }: { seat?: 'right' }) {
   const mo = useMemoOut();
   // Speaking itself now has its own white screen (HearScreen, Julian 28.11.); the card keeps the questions.
   const open = speakOpen(now) && !hearOwns(now.phase);
+  // Two layers (Julian 13.12.): Memo thinks in his pill at the bottom; no bubble over the white content.
+  const zwei = navLook() === 'mitte' && !seat;
   // What the card shows. While it closes it keeps its last words and buttons, so nothing else flashes up on the way
   // out (Julian 16.11.: the dark card stays when typing takes over, only its words change).
   const kept = useRef(now);
@@ -163,7 +166,7 @@ function KlarCard({ seat }: { seat?: 'right' }) {
   // On the chat page the field stands right above the nav, so the bubble would lie on it (Julian 24.11. screenshot):
   // there the dots in the chat show the thinking and the nav stays.
   const onChat = /\/chat$/.test(usePathname());
-  const want: Stage = open ? 'card' : thinking && !late && !typing && mode !== 'input' && !onChat ? 'think' : 'rest';
+  const want: Stage = open ? 'card' : !zwei && thinking && !late && !typing && mode !== 'input' && !onChat ? 'think' : 'rest';
   const [stage, setStage] = useState<Stage>('rest');
   const thinkSince = useRef(0);
   // When the thinking began. If it is already going on when the bubble may show (the keyboard just closed after a
@@ -400,7 +403,9 @@ function KlarCard({ seat }: { seat?: 'right' }) {
 }
 
 export default function SpeakCard(props: { barH: number; from: string; klar?: boolean; seat?: 'right' }) {
-  return props.klar ? <><KlarCard seat={props.seat} /><HearScreen /></> : <BigCard {...props} />;
+  // Julian 13.12. (two layers): on the tabs speaking happens in the field of the dark area (FeldHoeren in NavBar).
+  const zwei = navLook() === 'mitte' && !props.seat;
+  return props.klar ? <><KlarCard seat={props.seat} />{zwei ? null : <HearScreen />}</> : <BigCard {...props} />;
 }
 
 function BigCard({ barH, from }: { barH: number; from: string }) {

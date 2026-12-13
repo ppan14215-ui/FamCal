@@ -114,6 +114,8 @@ type Props = {
   keepOpen?: boolean;
   /** Inside Memo's history sheet (Julian 23.11.): a light row, plus, a pale pill to type in, the mic and send. */
   sheet?: boolean;
+  /** Julian 13.12. (two layers): the same row on the dark area under the white content. */
+  ink?: boolean;
 };
 
 // Listeners of the last recording, shared by every TalkBar: the phone has one recognizer, and a bar that was swapped
@@ -122,7 +124,7 @@ const lastSubs = { current: [] as { remove: () => void }[] };
 /** Counts recordings, so a timer or event of an older recording never touches the one running now (Julian 11.11.). */
 let recSeq = 0;
 
-export default function TalkBar({ onSend, onPlus, spoken, listenKey, focusKey, onClose, split, card, dark, onIdle, onBusy, speakCard, klar, slim, keepOpen, sheet, placeholder = tx('Sag oder schreib, was ansteht …', 'Say or type what\'s coming up …') }: Props) {
+export default function TalkBar({ onSend, onPlus, spoken, listenKey, focusKey, onClose, split, card, dark, onIdle, onBusy, speakCard, klar, slim, keepOpen, sheet, ink, placeholder = tx('Sag oder schreib, was ansteht …', 'Say or type what\'s coming up …') }: Props) {
   const [text, setText] = useState('');
   const pics = usePics();
   const [listening, setListening] = useState(false);
@@ -579,7 +581,7 @@ export default function TalkBar({ onSend, onPlus, spoken, listenKey, focusKey, o
   );
 
   /** The words stand on ink: in the one dark bar, and in klar always (Julian 16.11.). */
-  const onDark = (card && dark) || (!!klar && !sheet);
+  const onDark = (card && dark) || (!!klar && !sheet) || !!ink;
   // Klar off the tabs, at rest: one slim line. The field keeps its place in the tree, so the first tap does not lose the cursor.
   const kLine = !!klar && !!slim && !sheet && !text && !pics.length && !focused && !listening && !writing;
   const fieldBox = (
@@ -607,11 +609,11 @@ export default function TalkBar({ onSend, onPlus, spoken, listenKey, focusKey, o
         editable={!demo}
         // The slim line writes its hint itself (one line that ends in dots on every phone).
         placeholder={kLine ? '' : writing ? tx('Schreibe auf …', 'Writing it down …') : listening && wavy ? '' : listening ? tx('Ich höre zu … Tippe ✓ wenn fertig', 'Listening … Tap ✓ when done') : placeholder}
-        placeholderTextColor={(dark || klar) && !sheet ? 'rgba(255,255,255,0.55)' : tokens.mute}
+        placeholderTextColor={((dark || klar) && !sheet) || ink ? 'rgba(255,255,255,0.55)' : tokens.mute}
         selectionColor={tokens.select} cursorColor={onDark ? tokens.onInk : tokens.ink}
         returnKeyType={TOUCH ? 'default' : 'send'}
         accessibilityLabel={tx('Was steht an?', 'What\'s on?')}
-        style={[{ width: '100%', height: boxH, marginBottom: (card && !text) || klar ? 0 : 2, fontFamily: fonts[klar && !sheet ? 500 : 400], fontSize: sheet ? 16.5 : klar ? 18 : split ? 16 : 16.5, lineHeight: LN, color: onDark ? tokens.onInk : tokens.ink, paddingVertical: PAD, paddingHorizontal: klar ? 0 : split ? 3 : 8, textAlignVertical: 'top', includeFontPadding: false }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null]}
+        style={[{ width: '100%', height: boxH, marginBottom: (card && !text) || klar ? 0 : 2, fontFamily: fonts[klar && !sheet ? 500 : 400], fontSize: sheet ? 16.5 : klar ? 18 : split ? 16 : 16.5, lineHeight: LN, color: ink ? '#FFFFFF' : onDark ? tokens.onInk : tokens.ink, paddingVertical: PAD, paddingHorizontal: klar ? 0 : split ? 3 : 8, textAlignVertical: 'top', includeFontPadding: false }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null]}
       />
       {listening && wavy ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: klar ? 0 : split ? 3 : 8, right: 6, top: 0, bottom: 2, justifyContent: 'center' }}>
@@ -740,32 +742,36 @@ export default function TalkBar({ onSend, onPlus, spoken, listenKey, focusKey, o
 
   // Memo's history sheet: one light row under the conversation. Speaking starts only with the mic; the dark card then
   // takes this place (SpeakCard), and Aa there comes back here.
-  const sChip = { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.row, boxShadow: `0 0 0 1px ${tokens.hair}` } as any;
+  const sChip = ink ? { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' } as any
+    : { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.row, boxShadow: `0 0 0 1px ${tokens.hair}` } as any;
+  const sIcon = ink ? '#FFFFFF' : tokens.ink;
+  const sGo = ink ? { backgroundColor: '#FFFFFF' } : { backgroundColor: tokens.ink, boxShadow: 'none' };
+  const sGoIcon = ink ? '#14302F' : tokens.onInk;
   const sheetInput = (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
       {onPlus ? (
         <PressScale accessibilityLabel={tx('Foto, Termin, Aufgabe', 'Photo, event, task')} onPress={() => onPlus()} style={sChip}>
-          <LineIcon name="plus" size={19} color={tokens.ink} stroke={2} />
+          <LineIcon name="plus" size={19} color={sIcon} stroke={2} />
         </PressScale>
       ) : null}
-      <View style={{ flex: 1, minWidth: 0, minHeight: 42, justifyContent: 'center', borderRadius: 21, paddingHorizontal: 14, backgroundColor: tokens.row, boxShadow: `0 0 0 1px ${tokens.hair}` } as any}>
+      <View style={(ink ? { flex: 1, minWidth: 0, minHeight: 42, justifyContent: 'center', borderRadius: 21, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.1)' } : { flex: 1, minWidth: 0, minHeight: 42, justifyContent: 'center', borderRadius: 21, paddingHorizontal: 14, backgroundColor: tokens.row, boxShadow: `0 0 0 1px ${tokens.hair}` }) as any}>
         {picRow}
         {fieldBox}
       </View>
       {listening ? null : (
         <PressScale accessibilityLabel={tx('Sprechen', 'Speak')} onPress={listen} style={sChip}>
-          <LineIcon name="mic" size={18} color={tokens.ink} />
+          <LineIcon name="mic" size={18} color={sIcon} />
         </PressScale>
       )}
       {/* Julian 24.11.: a song in the background went out as messages. While listening this is a stop button: the words
           land in the field and wait; only the arrow, shown once listening is over, sends (voice never sends by itself). */}
       {listening ? (
-        <PressScale accessibilityLabel={tx('Aufnahme beenden', 'Stop recording')} onPress={listen} style={[sChip, { backgroundColor: tokens.ink, boxShadow: 'none' }]}>
-          <View style={{ width: 13, height: 13, borderRadius: 3, backgroundColor: tokens.onInk }} />
+        <PressScale accessibilityLabel={tx('Aufnahme beenden', 'Stop recording')} onPress={listen} style={[sChip, sGo]}>
+          <View style={{ width: 13, height: 13, borderRadius: 3, backgroundColor: sGoIcon }} />
         </PressScale>
       ) : text.trim() || pics.length ? (
-        <PressScale accessibilityLabel={tx('Senden', 'Send')} onPress={() => send()} style={[sChip, { backgroundColor: tokens.ink, boxShadow: 'none' }]}>
-          <LineIcon name="up" size={18} color={tokens.onInk} stroke={2.3} />
+        <PressScale accessibilityLabel={tx('Senden', 'Send')} onPress={() => send()} style={[sChip, sGo]}>
+          <LineIcon name="up" size={18} color={sGoIcon} stroke={2.3} />
         </PressScale>
       ) : null}
     </View>

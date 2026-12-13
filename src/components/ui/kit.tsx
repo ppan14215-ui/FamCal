@@ -96,7 +96,7 @@ export function Screen({ children, head, headEnd, tab, footer, bg = tokens.bg, g
   const own = useRef<ScrollView>(null);
   const ref = scrollRef ?? own;
   const track = useScroller(ref);
-  const bottom = end ?? (tab ? 150 + insets.bottom : footer ? 16 : 34 + insets.bottom) + padBottom + (footer ? 0 : dock);
+  const bottom = end ?? (tab ? 120 + insets.bottom : footer ? 16 : 34 + insets.bottom) + padBottom + (footer ? 0 : dock);
   const [area, setArea] = useState(0);
   const sized = (e: LayoutChangeEvent) => setArea(Math.round(e.nativeEvent.layout.height));
   // Content arrives instead of appearing (docs/MOTION.md).

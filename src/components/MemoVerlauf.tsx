@@ -20,7 +20,7 @@ import { short, TODAY } from '../lib/dates';
 import { haptics } from '../lib/haptics';
 import { tx } from '../i18n/lang';
 import { setBarMode } from '../lib/navStyle';
-import { Thinking, dayOf, Entry } from './ChatCards';
+import { Thinking, dayOf, Entry, OnInk } from './ChatCards';
 import { useTyping, useKeyboardInset } from '../lib/keyboard';
 
 const SHOWN = 20;
@@ -122,5 +122,37 @@ export default function MemoVerlauf({ foot, onClose }: { foot: number; onClose: 
         <Thinking by={me} />
       </ScrollView>
     </Animated.View>
+  );
+}
+
+/**
+ * Julian 13.12. (two layers): the chat lives in the dark area under the white content. The same entries as the sheet,
+ * on ink: day lines and the empty line in light grey. No head, no ground of its own; the dark area is the ground.
+ */
+export function ChatVerlauf({ padBottom = 12 }: { padBottom?: number }) {
+  const feed = useFeed();
+  const me = getFamily() ? myRole() : 'J';
+  const scroller = useRef<ScrollView>(null);
+  const shown = feed.slice(-SHOWN).filter((f) => !(f.answer && feed.some((x) => x.id === f.answer!.ask)));
+  let lastDay = '';
+  return (
+    <OnInk.Provider value>
+    <ScrollView ref={scroller} onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+      style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: 8, paddingBottom: padBottom, gap: 18 }}>
+      {shown.length ? shown.map((f) => {
+        const d = dayOf(f.at);
+        const head = d !== lastDay ? (lastDay = d, d === TODAY ? tx('Heute', 'Today') : short(d)) : null;
+        return (
+          <React.Fragment key={f.id}>
+            {head ? <Txt size={12.5} line={16} weight={600} color="rgba(255,255,255,0.5)" style={{ alignSelf: 'center' }}>{head}</Txt> : null}
+            <Entry f={f} mine={f.by === me} me={me} answer={f.ask ? feed.find((x) => x.answer?.ask === f.id) : undefined} />
+          </React.Fragment>
+        );
+      }) : (
+        <Txt size={15} line={21} color="rgba(255,255,255,0.6)" style={{ alignSelf: 'center', textAlign: 'center', paddingHorizontal: 20 }}>{tx('Sag oder schreib Memo, was ansteht.', 'Tell or type Memo what’s coming up.')}</Txt>
+      )}
+      <Thinking by={me} />
+    </ScrollView>
+    </OnInk.Provider>
   );
 }

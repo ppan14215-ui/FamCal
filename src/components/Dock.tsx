@@ -45,6 +45,8 @@ import { navH, navTop, klarFoot, TABS, BarTab, floatShadow } from './NavBar';
 import { useNavFolded } from '../lib/navFold';
 import { getResume, setResume, useResume } from '../lib/session';
 import { navStyle, useBarMode, setBarMode, useBarNav, BAR_SPRING } from '../lib/navStyle';
+import { useNavLook, navLook } from '../lib/look';
+import { useStufe, getStufe, setStufe } from '../lib/ebene';
 import { useTranslation } from 'react-i18next';
 import { addMade, addMessage, addAsk, addSay, recentMade, markChanged } from '../lib/feed';
 import { useSimple, messageOf } from '../lib/simple';
@@ -429,6 +431,8 @@ export default function Dock() {
   const kb = useKeyboardInset();
   const typing = useTyping();
   const barRaw = useBarMode();
+  const stufe = useStufe();
+  const look = useNavLook();
   const inlineEditing = useInlineEditing();
   const { width: W, height: H } = useWindowDimensions();
   const [turn, setTurn] = useState<Turn | null>(null);
@@ -481,7 +485,7 @@ export default function Dock() {
   const folded = useNavFolded();
   // Klar: the input lies over the nav pill instead of above it, so only what is taller than the pill needs extra room.
   const klarTabs = !!where && (where.tab || !!where.chat) && navStyle() === 'klar';
-  useEffect(() => { setDockSpace(!where || !shown ? 0 : klarTabs ? Math.max(0, h - navH()) : h + (where.chat ? (folded ? 0 : navH() + 10) : where.tab ? 0 : 8)); }, [h, !!where, shown, folded, klarTabs]);
+  useEffect(() => { setDockSpace(!where || !shown || (klarTabs && navLook() === 'mitte') ? 0 : klarTabs ? Math.max(0, h - navH()) : h + (where.chat ? (folded ? 0 : navH() + 10) : where.tab ? 0 : 8)); }, [h, !!where, shown, folded, klarTabs]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   // Shared to FamCal from the browser or another app (Julian 28.10.): as if typed into the field.
   const hearRef = useRef<(raw: string, how?: { voice?: boolean }) => void>(() => {});
@@ -495,7 +499,9 @@ export default function Dock() {
   // Examples only while the calendar is still empty; after that they are clutter (Julian 27.10.).
   const onTabs = !!where && (where.tab || !!where.chat);
   const klar = onTabs && navStyle() === 'klar';
-  const above = klar ? klarFoot(insets.bottom) : navStyle() === 'bar' && onTabs ? Math.max(insets.bottom, 8) + 4 : folded && onTabs ? Math.max(insets.bottom, 12) + 10 : navTop(insets.bottom) + (navStyle() === 'strip' && onTabs ? 4 : 10);
+  // Julian 13.12. (two layers): the field sits above the tabs on the dark area and shows from the half stage on.
+  const zwei = klar && look === 'mitte';
+  const above = zwei ? klarFoot(insets.bottom) + navH() + 4 : klar ? klarFoot(insets.bottom) : navStyle() === 'bar' && onTabs ? Math.max(insets.bottom, 8) + 4 : folded && onTabs ? Math.max(insets.bottom, 12) + 10 : navTop(insets.bottom) + (navStyle() === 'strip' && onTabs ? 4 : 10);
   // One bar (Julian 05.11. 08:10, like the Dynamic Island): at rest the field sits beside the tab circle;
   // the open tabs squeeze it into a mic; using it pushes the circle away and it takes the whole width.
   const bar = onTabs && navStyle() === 'bar';
@@ -560,13 +566,14 @@ export default function Dock() {
   const spOpen = speakOpen(sp);
   useEffect(() => {
     if (!spOpen && barMode !== 'input') return;
+    if (zwei && !spOpen) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (speakOpen(getSpeak())) speakHandlers.cancel(); else { Keyboard.dismiss(); setBarMode('rest'); } return true; });
     return () => sub.remove();
   }, [spOpen, barMode]);
   const cardOpen = speakOpen(sp);
   // Klar (Julian 13.11.): at rest only the nav pill shows. Tapping Memo, typing or a waiting sentence opens the input,
   // which lies over the pill; speaking shows the Sprechkarte in the same place.
-  const klarOpen = klar && (typing || barRaw === 'input');
+  const klarOpen = klar && (zwei ? stufe >= 1 : (typing || barRaw === 'input'));
   useEffect(() => { if (cardOpen) setTalkStart(false); }, [cardOpen]);
   // Julian 24.11. ("Chat input missing on chat page"): in the chat the field always stands above the nav, like any chat.
   // Julian 28.11.: the chat now lives in Memo's sheet everywhere, so the chat page gets no field of its own above the
@@ -574,7 +581,9 @@ export default function Dock() {
   const chatField = false;
   const klarShow = (klarOpen || chatField) && !cardOpen && !talkStart;
   // Julian 23.11. ("4 bauen"): off the chat, the open Memo is one sheet over the page with the history in it.
-  const sheet = klarOpen;
+  const sheet = klarOpen && !zwei;
+  // A question from Memo while the dark area is collapsed pulls it up to half (Julian 13.12., question 3).
+  useEffect(() => { if (zwei && turn && getStufe() === 0) setStufe(1); }, [zwei, !!turn]);
   // A picture picked under Plus lands in the field, so the field opens to show it (Julian 24.11.: "Image upload did not work").
   const picsN = usePics().length;
   useEffect(() => { if (picsN && klar) setBarMode('input'); }, [picsN, klar]);
@@ -1026,11 +1035,11 @@ export default function Dock() {
     {klar || (onTabs && !kb && !(typing && Platform.OS === 'web')) ? null : <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: fadeFrom, height: bottom - fadeFrom + 27, backgroundColor: tokens.bg }} />}
     {/* Klar: a tap beside the open input puts it away; words already typed stay in it. */}
     {/* Brand 28.11.: with Memo's half sheet open the page above stays usable; the sheet closes by its line, X or back. */}
-    {klarShow && !chatField && !sheet ? <Pressable accessibilityLabel={tx('Eingabe schließen', 'Close input')} onPress={() => { Keyboard.dismiss(); const b = getBuddy(); if (!b.typed && !b.listening) setBarMode('rest'); }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} /> : null}
+    {klarShow && !chatField && !sheet && !zwei ? <Pressable accessibilityLabel={tx('Eingabe schließen', 'Close input')} onPress={() => { Keyboard.dismiss(); const b = getBuddy(); if (!b.typed && !b.listening) setBarMode('rest'); }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} /> : null}
     {sheet ? <MemoVerlauf foot={bottom + fieldH} onClose={() => { if (speakOpen(getSpeak())) speakHandlers.cancel(); Keyboard.dismiss(); setBarMode('rest'); }} /> : null}
     <Animated.View pointerEvents="box-none" onLayout={(e) => setH(e.nativeEvent.layout.height)} style={[{ position: 'absolute', left: onTabs ? 14 : 18, right: onTabs ? 14 : 18, gap: 10 }, bStyle]}>
       {/* Klar at rest: the input is folded into Memo but keeps its room; the card sits right above the nav pill instead. */}
-      {where.chat || turn ? null : <Peek drop={klar && !klarShow && !cardOpen ? Math.max(0, fieldH - navH()) : 0} />}
+      {where.chat || turn || (zwei && stufe !== 1) ? null : <Peek drop={!zwei && klar && !klarShow && !cardOpen ? Math.max(0, fieldH - navH()) : 0} />}
       {/* Klar: no pill above the nav; the new row itself and the chat are the record (Julian 14.11.). */}
       {turn || !onTabs || klar ? null : <SessionPill />}
       {turn && !cardOpen && !(sheet && quietTurn(turn.result)) ? (
@@ -1135,14 +1144,15 @@ export default function Dock() {
               speakCard
               keepOpen
               sheet
-              onIdle={() => setBarMode('rest')}
+              ink={zwei}
+              onIdle={() => { if (!zwei) setBarMode('rest'); }}
               onBusy={() => setBarMode('input')}
               onSend={hear}
-              onPlus={() => router.push('/neu')}
+              onPlus={zwei ? undefined : () => router.push('/neu')}
               spoken={SPOKEN[kind]}
               listenKey={listenKey}
               focusKey={focusKey}
-              placeholder={resumed ? tx(`Weiter zu „${resumed.said.slice(0, 24)}“ …`, `More on “${resumed.said.slice(0, 24)}” …`) : where.chat && mode === 'msg' ? tx('Nachricht an die Familie …', 'Message to the family …') : turn?.result.kind === 'cut' ? tx('Sprich einfach weiter …', 'Just keep talking …') : turn && kind === 'kalender' ? tx('Antworten oder ergänzen …', 'Reply or add …') : tx('Schreib Memo …', 'Message Memo …')}
+              placeholder={resumed ? tx(`Weiter zu „${resumed.said.slice(0, 24)}“ …`, `More on “${resumed.said.slice(0, 24)}” …`) : where.chat && mode === 'msg' ? tx('Nachricht an die Familie …', 'Message to the family …') : turn?.result.kind === 'cut' ? tx('Sprich einfach weiter …', 'Just keep talking …') : turn && kind === 'kalender' ? tx('Antworten oder ergänzen …', 'Reply or add …') : zwei ? tx('Sag Memo, was ansteht', 'Tell Memo what is coming up') : tx('Schreib Memo …', 'Message Memo …')}
             />
           </Animated.View>
         )}

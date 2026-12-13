@@ -1,0 +1,15 @@
+/**
+ * Julian 13.12.2026 ("zwei Ebenen"): the white content above, the dark area below to pull up. Three stages:
+ *   0  collapsed: only the tabs and Memo, no field (the default)
+ *   1  half: the chat field shows above the tabs
+ *   2  full: the chat lives in the dark area, about a quarter of the white stays
+ * The dark area pushes the white card's edge up, it never lies over it as a sheet. The tabs stay at the bottom.
+ */
+import { useSyncExternalStore } from 'react';
+
+export type Stufe = 0 | 1 | 2;
+let stufe: Stufe = 0;
+const subs = new Set<() => void>();
+export function setStufe(v: Stufe) { if (v !== stufe) { stufe = v; subs.forEach((l) => l()); } }
+export const getStufe = () => stufe;
+export const useStufe = () => useSyncExternalStore((l) => { subs.add(l); return () => { subs.delete(l); }; }, () => stufe, () => stufe);

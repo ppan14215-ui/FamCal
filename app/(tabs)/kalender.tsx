@@ -27,7 +27,6 @@ import { haptics } from '../../src/lib/haptics';
 import { tx, EN } from '../../src/i18n/lang';
 import { useSimple } from '../../src/lib/simple';
 import { useShowDays, showDays } from '../../src/lib/look';
-import { noteScroll } from '../../src/lib/navCollapse';
 
 const VIEWS: { key: CalView; label: string }[] = [
   { key: 'heute', label: tx('Heute', 'Today') },
@@ -206,7 +205,7 @@ export default function Kalender() {
         <Animated.View style={[{ flex: 1 }, zoomed]}>
           <Arrive key={view} from={from.current}>
             {view === 'tag' || view === 'woche' ? <View style={{ paddingHorizontal: 18, paddingBottom: navTop(insets.bottom) + 16, flex: 1 }}><WeekView n={view === 'woche' ? 7 : 3} /></View> : (
-              <ScrollView onScroll={(e) => noteScroll(e.nativeEvent.contentOffset.y)} scrollEventThrottle={32} style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: navTop(insets.bottom) + 40 }}>
+              <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: navTop(insets.bottom) + 40 }}>
                 {view === 'monat' ? <MonthView /> : <YearView />}
               </ScrollView>
             )}
