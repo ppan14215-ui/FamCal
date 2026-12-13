@@ -4,6 +4,7 @@ Alle sichtbaren Änderungen an FamCal. Neueste oben. Agenten und Menschen: Ände
 
 ## Unreleased
 
+- Feld und Nachrichten kommen beim Hochziehen mit (steigen und blenden ein), das Einrasten nimmt den Schwung vom Finger mit; Erstes Jahr hat jetzt auch das Feld
 - Ein Drittel bleibt ein Drittel, auch wenn eine Frage von Memo oder die Tastatur offen ist
 - Jeder Zug geht genau eine Stufe, der erste landet immer auf einem Drittel; Runterziehen geht auch auf den Nachrichten und schließt die Tastatur mit; Griff wieder sichtbar
 - Drei Stufen: zu, ein Drittel mit den letzten Nachrichten über dem Feld, drei Viertel mit dem ganzen Chat; Chat liegt nie mehr hinter dem Feld, bei offener Tastatur bleibt die Stufe und Runterziehen schließt erst die Tastatur

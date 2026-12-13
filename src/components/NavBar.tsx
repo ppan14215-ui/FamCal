@@ -12,7 +12,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Platform, Pressable, BackHandler, Keyboard, useWindowDimensions } from 'react-native';
-import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withTiming, withSpring, withDelay, withSequence, Easing, useReducedMotion, interpolate, Extrapolation, FadeIn } from 'react-native-reanimated';
+import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withTiming, withSpring, withDelay, withSequence, Easing, useReducedMotion, interpolate, Extrapolation, FadeIn, useAnimatedReaction } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { tx } from '../i18n/lang';
@@ -37,7 +37,7 @@ import { usePrivat } from '../lib/privat';
 import { router } from 'expo-router';
 import { useNavLook, navLook } from '../lib/look';
 import { useStore } from '../state/store';
-import { useStufe, getStufe, setStufe, type Stufe } from '../lib/ebene';
+import { useStufe, getStufe, setStufe, fieldIn, type Stufe } from '../lib/ebene';
 import { ChatVerlauf } from './MemoVerlauf';
 import FeldHoeren, { feldHoert } from './FeldHoeren';
 import { getSpeak } from '../lib/speak';
@@ -473,6 +473,8 @@ function KlarTab({ on, icon, label, onPress, bare }: { on: boolean; icon: LineNa
 const SOCKEL = '#14302F';
 const PILL_W2 = 84, PILL_H2 = 44, MEMO_BOX = 40, LIP = 28, GRIP = 16, FELD = 52;
 const STEP = { duration: 260, easing: Easing.bezier(0.32, 0.72, 0, 1) };
+/** Critically damped: follows the finger's speed, settles in about 250 ms, never overshoots. */
+const SNAP = { mass: 1, stiffness: 420, damping: 41, overshootClamping: true };
 function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: string) => void; kick: SharedValue<number> }) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
@@ -507,7 +509,15 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
   const stufeV = useSharedValue(s);
   useEffect(() => { stufeV.value = s; }, [s]);
   const dragging = useSharedValue(0);
-  useEffect(() => { if (!dragging.value) hv.value = reduced ? target : withTiming(target, STEP); }, [target]);
+  const aimed = useSharedValue(-1);
+  const reducedV = !!reduced;
+  useEffect(() => {
+    if (dragging.value) return;
+    // A release already springs to this height: do not start it again.
+    if (Math.abs(aimed.value - target) < 1) { aimed.value = -1; return; }
+    aimed.value = -1;
+    hv.value = reduced ? target : withTiming(target, STEP);
+  }, [target]);
   useEffect(() => { setMemoOut({ dx: 0, k: MEMO_BOX / (navH() - 10), dy: 0 }); }, []);
   useEffect(() => {
     if (!live || s === 0) return;
@@ -520,7 +530,6 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
     const cur = getStufe();
     // Pulling down with the keyboard up puts it away and goes one stop down.
     if (n < cur) Keyboard.dismiss();
-    if (n === cur) hv.value = withTiming(T(n), STEP);
     setStufe(n as Stufe);
   };
   const H0v = H0, H1v = H1, H2v = H2;
@@ -533,11 +542,20 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
   const mkPull = (onlyDown = false) => Gesture.Pan().enabled(live && !priv.ohneKi).activeOffsetY(onlyDown ? [-1000, 8] : [-8, 8]).failOffsetX([-40, 40])
     .onBegin(() => { start.value = hv.value; from.value = stufeV.value; })
     .onStart(() => { dragging.value = 1; scheduleOnRN(markPull); })
-    .onUpdate((e) => { hv.value = Math.min((from.value === 0 ? H1v : H2v) + 24, Math.max(H0v - 12, start.value - e.translationY)); })
+    .onUpdate((e) => {
+      // Past the next stop it gets heavy instead of hitting a wall (Julian 21:06: smoother).
+      const top = from.value === 0 ? H1v : H2v;
+      const raw = start.value - e.translationY;
+      hv.value = raw > top ? top + (raw - top) * 0.2 : raw < H0v ? H0v - (H0v - raw) * 0.2 : raw;
+    })
     .onEnd((e) => {
       dragging.value = 0;
       const up = -e.translationY - e.velocityY * 0.1;
       const n = Math.max(0, Math.min(2, from.value + (up > 24 ? 1 : up < -24 ? -1 : 0)));
+      // The snap starts right here on the UI thread and carries the finger's speed; the stage follows on JS.
+      const to = n === 0 ? H0v : n === 1 ? H1v : H2v;
+      aimed.value = to;
+      hv.value = reducedV ? to : withSpring(to, { ...SNAP, velocity: -e.velocityY });
       scheduleOnRN(go, n);
     })
     .onFinalize(() => { if (dragging.value) { dragging.value = 0; scheduleOnRN(go, from.value); } });
@@ -548,8 +566,9 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
   const y0 = useSharedValue(0);
   const pullChat = mkPull(true).simultaneousWithExternalGesture(chatNative)
     .manualActivation(true)
-    .onTouchesDown((e) => { y0.value = e.allTouches[0]?.absoluteY ?? 0; })
+    .onTouchesDown((e) => { 'worklet'; y0.value = e.allTouches[0]?.absoluteY ?? 0; })
     .onTouchesMove((e, m) => {
+      'worklet';
       const dy = (e.allTouches[0]?.absoluteY ?? 0) - y0.value;
       if (Math.abs(dy) < 6) return;
       if (stufeV.value === 1 || (chatTopV.value && dy > 0)) m.activate(); else m.fail();
@@ -560,10 +579,13 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
   const field = useAnimatedStyle(() => ({ opacity: interpolate(hv.value, [H0v, HF], [0, 1], Extrapolation.CLAMP) }));
   // The chat ends right above the field; the area's top edge clips it while it moves.
   const ftv = ft, chatTop = GRIP + 6, CH = Math.max(0, (s === 0 ? H1 : target) - ft - chatTop);
-  const log = useAnimatedStyle(() => ({
-    opacity: interpolate(hv.value - ftv, [GRIP + 8, GRIP + 64], [0, 1], Extrapolation.CLAMP),
-    transform: [{ translateY: hv.value - ftv - chatTop - CH }],
-  }));
+  // Julian 21:07: the field and the messages come with the pull. The field rises and fades in over the first
+  // stretch; the messages follow a beat later, lifting 16 px into place as they fade in.
+  useAnimatedReaction(() => hv.value, (v) => { if (live) fieldIn.value = interpolate(v, [H0v + 8, HF], [0, 1], Extrapolation.CLAMP); }, [live, H0v, HF]);
+  const log = useAnimatedStyle(() => {
+    const o = interpolate(hv.value - ftv, [GRIP + 8, GRIP + 72], [0, 1], Extrapolation.CLAMP);
+    return { opacity: o, transform: [{ translateY: hv.value - ftv - chatTop - CH + 16 * (1 - o) }] };
+  });
   const give = useAnimatedStyle(() => ({ transform: [{ translateY: 2.5 * Math.max(0, kick.value) }] as any }));
   const at = Math.max(0, ['kalender', 'jahr', '', 'listen', 'einstellungen'].indexOf(current ?? ''));
   const dotX = useSharedValue(at);
@@ -589,7 +611,7 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
     const label = profil ? tx('Profil', 'Profile') : t(tab.key);
     return (
       <PressScale key={name} disabled={!live} scale={0.92} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }}
-        onPress={() => { if (!on) { haptics.select(); onTab?.(name); } }} style={{ flex: 1, height: navH(), alignItems: 'center', justifyContent: 'center' }}>
+        onPress={() => { if (Date.now() - lastPull.current < 400) return; if (!on) { haptics.select(); onTab?.(name); } }} style={{ flex: 1, height: navH(), alignItems: 'center', justifyContent: 'center' }}>
         <LineIcon name={profil ? 'person' : tab.icon} size={23} color={on ? '#FFFFFF' : 'rgba(255,255,255,0.5)'} stroke={on ? 2 : undefined} />
       </PressScale>
     );
@@ -609,7 +631,7 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
             </View>
           ))}
           {/* The chat, from the third on, in its own room right above the field (never behind it). */}
-          {live && s > 0 ? (
+          {live ? (
             <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: chatTop, height: SH, overflow: 'hidden' }}>
               <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: CH }, log]}>
                 <ChatVerlauf native={chatNative} pull={pullChat} atTop={chatTopV} scroll={s === 2} />

@@ -6,6 +6,10 @@
  * The dark area pushes the white card's edge up, it never lies over it as a sheet. The tabs stay at the bottom.
  */
 import { useSyncExternalStore } from 'react';
+import { makeMutable } from 'react-native-reanimated';
+
+/** 0 to 1 while the dark area rises from closed to the field (follows the finger); the Dock's field rides on it. */
+export const fieldIn = makeMutable(0);
 
 export type Stufe = 0 | 1 | 2;
 let stufe: Stufe = 0;

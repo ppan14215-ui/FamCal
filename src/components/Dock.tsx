@@ -46,7 +46,7 @@ import { useNavFolded } from '../lib/navFold';
 import { getResume, setResume, useResume } from '../lib/session';
 import { navStyle, useBarMode, setBarMode, useBarNav, BAR_SPRING } from '../lib/navStyle';
 import { useNavLook, navLook } from '../lib/look';
-import { useStufe, getStufe, setStufe } from '../lib/ebene';
+import { useStufe, getStufe, setStufe, fieldIn } from '../lib/ebene';
 import { useTranslation } from 'react-i18next';
 import { addMade, addMessage, addAsk, addSay, recentMade, markChanged } from '../lib/feed';
 import { useSimple, messageOf } from '../lib/simple';
@@ -104,7 +104,8 @@ function useWhere(): { ctx: Ctx; tab: boolean; lift: number; chat?: boolean } | 
   // The family chat (Julian 29.10.): the field is always there, a sentence becomes a card in the log.
   if (path === '/chat') return { ctx: { kind: 'kalender' }, tab: false, lift: 0, chat: true };
   // The settings are a tab too (Julian 16.11.): Memo sits in its pill, so a sentence said there works like in the calendar.
-  if (path === '/kalender' || path === '/eingang' || path === '/einstellungen') return { ctx: { kind: 'kalender' }, tab: true, lift: 0 };
+  // Erstes Jahr too (Julian 13.12.: the dark area works the same on every tab, with its field).
+  if (path === '/kalender' || path === '/jahr' || path === '/eingang' || path === '/einstellungen') return { ctx: { kind: 'kalender' }, tab: true, lift: 0 };
   if (path === '/listen') return { ctx: { kind: 'liste', id: active }, tab: true, lift: 0 };
   // The Termin's page (a tap on a Termin leads straight to it, Julian 16.11.): spoken changes land on its fields.
   if ((path === '/termin-aendern' || path.startsWith('/termin/')) && typeof id === 'string' && id) return { ctx: { kind: 'termin', id }, tab: false, lift: 0 };
@@ -601,7 +602,14 @@ export default function Dock() {
     kPop.value = stay ? 0 : 1;
     kA.value = withTiming(klarShow ? 1 : 0, { duration: stay ? 120 : klarShow ? 240 : 140, easing: Easing.bezier(0.23, 1, 0.32, 1) });
   }, [klarShow]);
-  const klarStyle = useAnimatedStyle((): any => ({ opacity: kA.value, transform: [{ scale: 1 - 0.08 * kPop.value * (1 - kA.value) }] }));
+  // Two layers on the tabs: the field rides on the dark area's rise instead of popping in after the release.
+  const ride = zwei && onTabs;
+  // While Memo listens the words stand in the same place (FeldHoeren), so the field steps aside.
+  const aside = useSharedValue(cardOpen || talkStart ? 1 : 0);
+  useEffect(() => { aside.value = withTiming(cardOpen || talkStart ? 1 : 0, { duration: 140, easing: Easing.bezier(0.23, 1, 0.32, 1) }); }, [cardOpen || talkStart]);
+  const klarStyle = useAnimatedStyle((): any => ride
+    ? { opacity: fieldIn.value * (1 - aside.value), transform: [{ translateY: 14 * (1 - fieldIn.value) }, { scale: 0.97 + 0.03 * fieldIn.value }] }
+    : { opacity: kA.value, transform: [{ scale: 1 - 0.08 * kPop.value * (1 - kA.value) }] }, [ride]);
   // Klar off the tabs (Termin ändern, Julian 16.11.: "dann kriegen wir wieder das alte Input Field"): the same dark
   // field. There is no nav pill, so at rest it is one slim dark line with Memo at its right end; the Sprechkarte grows
   // out of him there, and the line steps back while the card or the thinking bubble is out.
