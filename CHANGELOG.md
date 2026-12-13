@@ -4,6 +4,7 @@ Alle sichtbaren Änderungen an FamCal. Neueste oben. Agenten und Menschen: Ände
 
 ## Unreleased
 
+- Jeder Zug geht genau eine Stufe, der erste landet immer auf einem Drittel; Runterziehen geht auch auf den Nachrichten und schließt die Tastatur mit; Griff wieder sichtbar
 - Drei Stufen: zu, ein Drittel mit den letzten Nachrichten über dem Feld, drei Viertel mit dem ganzen Chat; Chat liegt nie mehr hinter dem Feld, bei offener Tastatur bleibt die Stufe und Runterziehen schließt erst die Tastatur
 - Schwarzer Bereich lässt sich wieder nach unten ziehen, auch auf dem dunklen Bereich selbst
 - Neue Navigation in zwei Ebenen: unten ein dunkler Bereich zum Hochziehen. Eingeklappt nur Tabs und Memo, halb mit dem Feld "Sag Memo, was ansteht", ganz mit dem Chat im dunklen Bereich. Memo antippen geht eine Stufe höher, lang drücken spricht, Zurück geht eine Stufe runter. Sprechen passiert im Feld statt auf einem weißen Screen. Kein Blatt und kein Plus mehr im Feld.

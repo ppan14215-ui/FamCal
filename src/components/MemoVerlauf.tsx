@@ -6,7 +6,8 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { View, ScrollView, PanResponder, Keyboard, Platform, useWindowDimensions } from 'react-native';
-import Animated, { FadeOut, useSharedValue, useAnimatedStyle, withTiming, Easing, runOnJS } from 'react-native-reanimated';
+import { GestureDetector, type NativeGesture, type PanGesture } from 'react-native-gesture-handler';
+import Animated, { FadeOut, type SharedValue, useSharedValue, useAnimatedStyle, withTiming, Easing, runOnJS } from 'react-native-reanimated';
 import { router, usePathname } from 'expo-router';
 import Txt from './ui/Txt';
 import LineIcon, { type LineName } from './ui/LineIcon';
@@ -129,7 +130,13 @@ export default function MemoVerlauf({ foot, onClose }: { foot: number; onClose: 
  * Julian 13.12. (two layers): the chat lives in the dark area under the white content. The same entries as the sheet,
  * on ink: day lines and the empty line in light grey. No head, no ground of its own; the dark area is the ground.
  */
-export function ChatVerlauf({ padBottom = 12 }: { padBottom?: number }) {
+/** The two layer nav pulls on the messages too: its Pan runs beside the list's own scrolling. */
+function Wrap({ native, pull, children }: { native?: NativeGesture; pull?: PanGesture; children: React.ReactElement }) {
+  if (!native || !pull) return children;
+  return <GestureDetector gesture={pull}><GestureDetector gesture={native}>{children}</GestureDetector></GestureDetector>;
+}
+
+export function ChatVerlauf({ padBottom = 12, native, pull, atTop, scroll = true }: { padBottom?: number; native?: NativeGesture; pull?: PanGesture; atTop?: SharedValue<number>; scroll?: boolean }) {
   const feed = useFeed();
   const me = getFamily() ? myRole() : 'J';
   const scroller = useRef<ScrollView>(null);
@@ -137,7 +144,9 @@ export function ChatVerlauf({ padBottom = 12 }: { padBottom?: number }) {
   let lastDay = '';
   return (
     <OnInk.Provider value>
+    <Wrap native={native} pull={pull}>
     <ScrollView ref={scroller} onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+      scrollEnabled={scroll} scrollEventThrottle={16} onScroll={(e) => { if (atTop) atTop.value = e.nativeEvent.contentOffset.y <= 2 ? 1 : 0; }}
       style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: 8, paddingBottom: padBottom, gap: 18 }}>
       {shown.length ? shown.map((f) => {
         const d = dayOf(f.at);
@@ -153,6 +162,7 @@ export function ChatVerlauf({ padBottom = 12 }: { padBottom?: number }) {
       )}
       <Thinking by={me} />
     </ScrollView>
+    </Wrap>
     </OnInk.Provider>
   );
 }

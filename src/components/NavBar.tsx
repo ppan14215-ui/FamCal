@@ -503,6 +503,8 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
   // The field and whatever the Dock shows above it (a question, the card with Undo, the keyboard) stay on the dark.
   const target = T(s);
   const hv = useSharedValue(target);
+  const stufeV = useSharedValue(s);
+  useEffect(() => { stufeV.value = s; }, [s]);
   const dragging = useSharedValue(0);
   useEffect(() => { if (!dragging.value) hv.value = reduced ? target : withTiming(target, STEP); }, [target]);
   useEffect(() => { setMemoOut({ dx: 0, k: MEMO_BOX / (navH() - 10), dy: 0 }); }, []);
@@ -512,27 +514,45 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
     return () => sub.remove();
   }, [s, live]);
   const go = (n: number) => {
+    lastPull.current = Date.now();
     haptics.select();
     const cur = getStufe();
-    // Pulling down with the keyboard up puts the keyboard away first; the stage stays.
-    if (n < cur && Keyboard.isVisible()) { Keyboard.dismiss(); hv.value = withTiming(T(cur), STEP); return; }
+    // Pulling down with the keyboard up puts it away and goes one stop down.
+    if (n < cur) Keyboard.dismiss();
     if (n === cur) hv.value = withTiming(T(n), STEP);
     setStufe(n as Stufe);
   };
   const H0v = H0, H1v = H1, H2v = H2;
   const start = useSharedValue(0);
   // One Pan per detector: RNGH cannot attach the same gesture object to two detectors (Julian 13.12.: pulling down did nothing).
-  const mkPull = () => Gesture.Pan().enabled(live && !priv.ohneKi).activeOffsetY([-10, 10]).failOffsetX([-24, 24])
-    .onBegin(() => { start.value = hv.value; })
-    .onStart(() => { dragging.value = 1; })
-    .onUpdate((e) => { hv.value = Math.min(H2v + 24, Math.max(H0v - 12, start.value - e.translationY)); })
+  // Julian 13.12. 20:56: a pull always goes exactly one stop (closed, a third, three quarters), never skips one.
+  const from = useSharedValue(0);
+  const lastPull = useRef(0);
+  const markPull = () => { lastPull.current = Date.now(); };
+  const mkPull = (onlyDown = false) => Gesture.Pan().enabled(live && !priv.ohneKi).activeOffsetY(onlyDown ? [-1000, 8] : [-8, 8]).failOffsetX([-40, 40])
+    .onBegin(() => { start.value = hv.value; from.value = stufeV.value; })
+    .onStart(() => { dragging.value = 1; scheduleOnRN(markPull); })
+    .onUpdate((e) => { hv.value = Math.min((from.value === 0 ? H1v : H2v) + 24, Math.max(H0v - 12, start.value - e.translationY)); })
     .onEnd((e) => {
       dragging.value = 0;
-      const p = hv.value - e.velocityY * 0.15;
-      const n = Math.abs(p - H0v) < Math.abs(p - H1v) ? 0 : Math.abs(p - H1v) < Math.abs(p - H2v) ? 1 : 2;
+      const up = -e.translationY - e.velocityY * 0.1;
+      const n = Math.max(0, Math.min(2, from.value + (up > 24 ? 1 : up < -24 ? -1 : 0)));
       scheduleOnRN(go, n);
-    });
+    })
+    .onFinalize(() => { if (dragging.value) { dragging.value = 0; scheduleOnRN(go, from.value); } });
   const pullGrip = mkPull(), pullRow = mkPull(), pullBg = mkPull();
+  // On the messages a pull down closes when the list is at its start (or too short to scroll); otherwise it scrolls.
+  const chatTopV = useSharedValue(1);
+  const chatNative = Gesture.Native();
+  const y0 = useSharedValue(0);
+  const pullChat = mkPull(true).simultaneousWithExternalGesture(chatNative)
+    .manualActivation(true)
+    .onTouchesDown((e) => { y0.value = e.allTouches[0]?.absoluteY ?? 0; })
+    .onTouchesMove((e, m) => {
+      const dy = (e.allTouches[0]?.absoluteY ?? 0) - y0.value;
+      if (Math.abs(dy) < 6) return;
+      if (stufeV.value === 1 || (chatTopV.value && dy > 0)) m.activate(); else m.fail();
+    });
   // The area is placed from its own box: in the onboarding it starts under the head, not at the screen's top.
   const boxH = useSharedValue(SH);
   const panel = useAnimatedStyle(() => ({ transform: [{ translateY: boxH.value - hv.value }] }));
@@ -551,6 +571,8 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
   const col = (w - 12) / 5;
   const dot = useAnimatedStyle(() => ({ transform: [{ translateX: 6 + col * dotX.value + col / 2 - 2 }] }));
   const memoTap = () => {
+    // A pull that started on the pill is not a tap.
+    if (Date.now() - lastPull.current < 400) return;
     // The onboarding's try step: a tap on Memo listens, as its line says.
     if (!live) { haptics.tap(); buddyTalk(); return; }
     if (priv.ohneKi) { router.push('/neu'); return; }
@@ -589,12 +611,12 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
           {live && s > 0 ? (
             <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: chatTop, height: SH, overflow: 'hidden' }}>
               <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: CH }, log]}>
-                <ChatVerlauf />
+                <ChatVerlauf native={chatNative} pull={pullChat} atTop={chatTopV} scroll={s === 2} />
               </Animated.View>
             </View>
           ) : null}
           <GestureDetector gesture={pullGrip}>
-            <View accessibilityRole="adjustable" accessibilityLabel={tx('Memo hochziehen', 'Pull Memo up')} style={{ position: 'absolute', left: 0, right: 0, top: -LIP, height: LIP + GRIP + 18, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 12 }}>
+            <View accessibilityRole="adjustable" accessibilityLabel={tx('Memo hochziehen', 'Pull Memo up')} style={{ position: 'absolute', left: 0, right: 0, top: -LIP, height: LIP + GRIP + 18, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 20 }}>
               <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)' }} />
             </View>
           </GestureDetector>
