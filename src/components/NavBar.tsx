@@ -486,15 +486,22 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
   const s = live ? stufe : speaking ? 1 : 0;
   const foot = klarFoot(insets.bottom);
   const H0 = foot + navH() + GRIP;
-  const H1 = H0 + FELD;
-  const H2 = Math.max(H1 + 160, Math.round(SH * 0.75));
+  const HF = H0 + FELD;
   const dockTop = useDockTop();
+  // Julian 13.12. 19:47: three stops, closed, a third (field plus the last messages) and three quarters (the chat).
+  // The chat always has its own room between the line and the field; the field sits on whatever the Dock shows
+  // (a question, the keyboard), and the area grows by that much but always leaves some white at the top.
+  const FT0 = foot + navH() + 4 + FELD;
+  const ft = live ? Math.max(FT0, dockTop + 4) : FT0;
+  const chatH = (n: number) => n === 1 ? Math.max(96, Math.round(SH / 3) - FT0 - GRIP) : Math.max(200, Math.round(SH * 0.75) - FT0 - GRIP);
+  const T = (n: number) => n === 0 ? H0 : !live ? HF : Math.min(SH - 120, ft + GRIP + chatH(n));
+  const H1 = T(1), H2 = T(2);
   const bar = useBarMode();
   // Something wants the field (a long press, a picture from Plus, a thread picked up): at least half.
   useEffect(() => { if (live && (bar === 'input' || speaking) && getStufe() === 0) setStufe(1); }, [bar, speaking, live]);
   useEffect(() => { if (live && s === 0) { Keyboard.dismiss(); setBarMode('rest'); } }, [s]);
   // The field and whatever the Dock shows above it (a question, the card with Undo, the keyboard) stay on the dark.
-  const target = s === 0 ? H0 : !live ? H1 : Math.max(s === 1 ? H1 : H2, Math.min(SH - 120, dockTop + 14));
+  const target = T(s);
   const hv = useSharedValue(target);
   const dragging = useSharedValue(0);
   useEffect(() => { if (!dragging.value) hv.value = reduced ? target : withTiming(target, STEP); }, [target]);
@@ -504,10 +511,18 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (feldHoert(getSpeak().phase)) return false; setStufe((s - 1) as Stufe); return true; });
     return () => sub.remove();
   }, [s, live]);
-  const go = (n: number) => { haptics.select(); if (n === getStufe()) hv.value = withTiming(n === 0 ? H0 : n === 1 ? H1 : H2, STEP); setStufe(n as Stufe); };
+  const go = (n: number) => {
+    haptics.select();
+    const cur = getStufe();
+    // Pulling down with the keyboard up puts the keyboard away first; the stage stays.
+    if (n < cur && Keyboard.isVisible()) { Keyboard.dismiss(); hv.value = withTiming(T(cur), STEP); return; }
+    if (n === cur) hv.value = withTiming(T(n), STEP);
+    setStufe(n as Stufe);
+  };
   const H0v = H0, H1v = H1, H2v = H2;
   const start = useSharedValue(0);
-  const pull = Gesture.Pan().enabled(live && !priv.ohneKi).activeOffsetY([-10, 10]).failOffsetX([-24, 24])
+  // One Pan per detector: RNGH cannot attach the same gesture object to two detectors (Julian 13.12.: pulling down did nothing).
+  const mkPull = () => Gesture.Pan().enabled(live && !priv.ohneKi).activeOffsetY([-10, 10]).failOffsetX([-24, 24])
     .onBegin(() => { start.value = hv.value; })
     .onStart(() => { dragging.value = 1; })
     .onUpdate((e) => { hv.value = Math.min(H2v + 24, Math.max(H0v - 12, start.value - e.translationY)); })
@@ -517,11 +532,17 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
       const n = Math.abs(p - H0v) < Math.abs(p - H1v) ? 0 : Math.abs(p - H1v) < Math.abs(p - H2v) ? 1 : 2;
       scheduleOnRN(go, n);
     });
+  const pullGrip = mkPull(), pullRow = mkPull(), pullBg = mkPull();
   // The area is placed from its own box: in the onboarding it starts under the head, not at the screen's top.
   const boxH = useSharedValue(SH);
   const panel = useAnimatedStyle(() => ({ transform: [{ translateY: boxH.value - hv.value }] }));
-  const field = useAnimatedStyle(() => ({ opacity: interpolate(hv.value, [H0v, H1v], [0, 1], Extrapolation.CLAMP) }));
-  const log = useAnimatedStyle(() => ({ opacity: interpolate(hv.value, [H1v + 40, H2v], [0, 1], Extrapolation.CLAMP) }));
+  const field = useAnimatedStyle(() => ({ opacity: interpolate(hv.value, [H0v, HF], [0, 1], Extrapolation.CLAMP) }));
+  // The chat ends right above the field; the area's top edge clips it while it moves.
+  const ftv = ft, chatTop = GRIP + 6, CH = Math.max(0, (s === 0 ? H1 : target) - ft - chatTop);
+  const log = useAnimatedStyle(() => ({
+    opacity: interpolate(hv.value - ftv, [GRIP + 8, GRIP + 64], [0, 1], Extrapolation.CLAMP),
+    transform: [{ translateY: hv.value - ftv - chatTop - CH }],
+  }));
   const give = useAnimatedStyle(() => ({ transform: [{ translateY: 2.5 * Math.max(0, kick.value) }] as any }));
   const at = Math.max(0, ['kalender', 'jahr', '', 'listen', 'einstellungen'].indexOf(current ?? ''));
   const dotX = useSharedValue(at);
@@ -556,20 +577,24 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
       <Animated.View pointerEvents="box-none" onLayout={(e) => { setW(e.nativeEvent.layout.width); boxH.value = e.nativeEvent.layout.height; }} style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, give]}>
         {/* The dark area: its top edge is the end of the white card (round corners cut into it). */}
         <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: SH + 40 }, panel]}>
-          <View pointerEvents={s > 0 ? 'auto' : 'none'} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: SOCKEL }} />
+          <GestureDetector gesture={pullBg}>
+            <View pointerEvents={s > 0 ? 'auto' : 'none'} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: SOCKEL }} />
+          </GestureDetector>
           {[0, 1].map((side) => (
             <View key={side} pointerEvents="none" style={{ position: 'absolute', top: -LIP, [side ? 'right' : 'left']: 0, width: LIP, height: LIP, overflow: 'hidden', backgroundColor: SOCKEL } as any}>
               <View style={{ position: 'absolute', top: -LIP, [side ? 'right' : 'left']: 0, width: LIP * 2, height: LIP * 2, borderRadius: LIP, backgroundColor: tokens.bg } as any} />
             </View>
           ))}
-          {/* The chat, only in the full stage. It ends right above the field. */}
+          {/* The chat, from the third on, in its own room right above the field (never behind it). */}
           {live && s > 0 ? (
-            <Animated.View pointerEvents={s === 2 ? 'box-none' : 'none'} style={[{ position: 'absolute', left: 0, right: 0, top: GRIP + 6, height: Math.max(0, H2 - H1 - 6) }, log]}>
-              <ChatVerlauf />
-            </Animated.View>
+            <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: chatTop, height: SH, overflow: 'hidden' }}>
+              <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: CH }, log]}>
+                <ChatVerlauf />
+              </Animated.View>
+            </View>
           ) : null}
-          <GestureDetector gesture={pull}>
-            <View accessibilityRole="adjustable" accessibilityLabel={tx('Memo hochziehen', 'Pull Memo up')} style={{ position: 'absolute', left: 0, right: 0, top: -LIP, height: LIP + GRIP + 10, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 12 }}>
+          <GestureDetector gesture={pullGrip}>
+            <View accessibilityRole="adjustable" accessibilityLabel={tx('Memo hochziehen', 'Pull Memo up')} style={{ position: 'absolute', left: 0, right: 0, top: -LIP, height: LIP + GRIP + 18, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 12 }}>
               <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)' }} />
             </View>
           </GestureDetector>
@@ -578,7 +603,7 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
         <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 14, right: 14, bottom: foot + navH() + 4 }, field]}>
           <FeldHoeren />
         </Animated.View>
-        <GestureDetector gesture={pull}>
+        <GestureDetector gesture={pullRow}>
           <View pointerEvents={live ? 'auto' : 'box-none'} accessibilityRole="tablist" style={{ position: 'absolute', left: 0, right: 0, bottom: foot, height: navH(), flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 }}>
             {icon('kalender')}{icon('jahr')}
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
