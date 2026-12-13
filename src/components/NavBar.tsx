@@ -632,7 +632,7 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
           ))}
           {/* The chat, from the third on, in its own room right above the field (never behind it). */}
           {live ? (
-            <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: chatTop, height: SH, overflow: 'hidden' }}>
+            <View pointerEvents={s > 0 ? 'box-none' : 'none'} importantForAccessibility={s > 0 ? 'auto' : 'no-hide-descendants'} accessibilityElementsHidden={s === 0} style={{ position: 'absolute', left: 0, right: 0, top: chatTop, height: SH, overflow: 'hidden' }}>
               <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: CH }, log]}>
                 <ChatVerlauf native={chatNative} pull={pullChat} atTop={chatTopV} scroll={s === 2} />
               </Animated.View>
