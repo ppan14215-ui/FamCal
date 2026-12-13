@@ -494,7 +494,8 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
   const FT0 = foot + navH() + 4 + FELD;
   const ft = live ? Math.max(FT0, dockTop + 4) : FT0;
   const chatH = (n: number) => n === 1 ? Math.max(96, Math.round(SH / 3) - FT0 - GRIP) : Math.max(200, Math.round(SH * 0.75) - FT0 - GRIP);
-  const T = (n: number) => n === 0 ? H0 : !live ? HF : Math.min(SH - 120, ft + GRIP + chatH(n));
+  // A third stays a third: a waiting card or the keyboard takes the chat's room instead of adding to it (Julian 21:04).
+  const T = (n: number) => n === 0 ? H0 : !live ? HF : Math.min(SH - 120, Math.max(FT0 + GRIP + chatH(n), ft + GRIP + (n === 1 ? 48 : 160)));
   const H1 = T(1), H2 = T(2);
   const bar = useBarMode();
   // Something wants the field (a long press, a picture from Plus, a thread picked up): at least half.
