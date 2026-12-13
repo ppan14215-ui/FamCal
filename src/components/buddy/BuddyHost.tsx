@@ -11,6 +11,8 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
+import { fieldIn } from '../../lib/ebene';
+import { navLook } from '../../lib/look';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSequence, withDelay, Easing, useReducedMotion } from 'react-native-reanimated';
 import Pin from './Pin';
 import { HOP } from './rig';
@@ -230,7 +232,7 @@ export default function BuddyHost() {
     });
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [b.intro, !!dockTop]);
-  const hintStyle = useAnimatedStyle(() => ({ opacity: hintA.value * hv.value, transform: [{ translateX: 8 * (1 - hintA.value) }] as any }));
+  const hintStyle = useAnimatedStyle(() => ({ opacity: hintA.value * hv.value * (1 - fieldIn.value), transform: [{ translateX: 8 * (1 - hintA.value) }] as any }));
 
   const tap = () => {
     haptics.select();
@@ -245,7 +247,7 @@ export default function BuddyHost() {
       {hint ? (
         // Docked in the bar the line sits just above Memo, so it never covers the field.
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', ...(b.docked > 0 ? { right: -4, bottom: SIZE + 8 } : { right: SIZE + 8, top: SIZE / 2 - 15 }), height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: 'center', backgroundColor: tokens.row, boxShadow: `0 0 0 1px ${tokens.hair}, 0 4px 12px rgba(22,35,42,0.08)` } as any, hintStyle]}>
-          <Txt size={13} weight={600} color={tokens.sub} numberOfLines={1}>{tx('Tipp mich an und sprich', 'Tap me and talk')}</Txt>
+          <Txt size={13} weight={600} color={tokens.sub} numberOfLines={1}>{navLook() === 'mitte' ? tx('Halt mich gedrückt und sprich', 'Hold me and talk') : tx('Tipp mich an und sprich', 'Tap me and talk')}</Txt>
         </Animated.View>
       ) : null}
       <Animated.View style={bodyStyle}>

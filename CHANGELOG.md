@@ -4,6 +4,7 @@ Alle sichtbaren Änderungen an FamCal. Neueste oben. Agenten und Menschen: Ände
 
 ## Unreleased
 
+- Erster Hinweis an Memo sagt in der neuen Leiste "Halt mich gedrückt und sprich" und verschwindet, sobald der dunkle Bereich aufgeht
 - Feld und Nachrichten kommen beim Hochziehen mit (steigen und blenden ein), das Einrasten nimmt den Schwung vom Finger mit; Erstes Jahr hat jetzt auch das Feld
 - Ein Drittel bleibt ein Drittel, auch wenn eine Frage von Memo oder die Tastatur offen ist
 - Jeder Zug geht genau eine Stufe, der erste landet immer auf einem Drittel; Runterziehen geht auch auf den Nachrichten und schließt die Tastatur mit; Griff wieder sichtbar
