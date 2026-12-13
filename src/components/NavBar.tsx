@@ -506,7 +506,8 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
   const go = (n: number) => { haptics.select(); if (n === getStufe()) hv.value = withTiming(n === 0 ? H0 : n === 1 ? H1 : H2, STEP); setStufe(n as Stufe); };
   const H0v = H0, H1v = H1, H2v = H2;
   const start = useSharedValue(0);
-  const pull = Gesture.Pan().enabled(live && !priv.ohneKi).activeOffsetY([-10, 10]).failOffsetX([-24, 24])
+  // One Pan per detector: RNGH cannot attach the same gesture object to two detectors (Julian 13.12.: pulling down did nothing).
+  const mkPull = () => Gesture.Pan().enabled(live && !priv.ohneKi).activeOffsetY([-10, 10]).failOffsetX([-24, 24])
     .onBegin(() => { start.value = hv.value; })
     .onStart(() => { dragging.value = 1; })
     .onUpdate((e) => { hv.value = Math.min(H2v + 24, Math.max(H0v - 12, start.value - e.translationY)); })
@@ -516,6 +517,7 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
       const n = Math.abs(p - H0v) < Math.abs(p - H1v) ? 0 : Math.abs(p - H1v) < Math.abs(p - H2v) ? 1 : 2;
       scheduleOnRN(go, n);
     });
+  const pullGrip = mkPull(), pullRow = mkPull(), pullBg = mkPull();
   const panel = useAnimatedStyle(() => ({ transform: [{ translateY: SH - hv.value }] }));
   const field = useAnimatedStyle(() => ({ opacity: interpolate(hv.value, [H0v, H1v], [0, 1], Extrapolation.CLAMP) }));
   const log = useAnimatedStyle(() => ({ opacity: interpolate(hv.value, [H1v + 40, H2v], [0, 1], Extrapolation.CLAMP) }));
@@ -552,7 +554,9 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
       <Animated.View pointerEvents="box-none" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, give]}>
         {/* The dark area: its top edge is the end of the white card (round corners cut into it). */}
         <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: SH + 40 }, panel]}>
-          <View pointerEvents={s > 0 ? 'auto' : 'none'} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: SOCKEL }} />
+          <GestureDetector gesture={pullBg}>
+            <View pointerEvents={s > 0 ? 'auto' : 'none'} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: SOCKEL }} />
+          </GestureDetector>
           {[0, 1].map((side) => (
             <View key={side} pointerEvents="none" style={{ position: 'absolute', top: -LIP, [side ? 'right' : 'left']: 0, width: LIP, height: LIP, overflow: 'hidden', backgroundColor: SOCKEL } as any}>
               <View style={{ position: 'absolute', top: -LIP, [side ? 'right' : 'left']: 0, width: LIP * 2, height: LIP * 2, borderRadius: LIP, backgroundColor: tokens.bg } as any} />
@@ -564,8 +568,8 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
               <ChatVerlauf />
             </Animated.View>
           ) : null}
-          <GestureDetector gesture={pull}>
-            <View accessibilityRole="adjustable" accessibilityLabel={tx('Memo hochziehen', 'Pull Memo up')} style={{ position: 'absolute', left: 0, right: 0, top: -LIP, height: LIP + GRIP + 10, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 12 }}>
+          <GestureDetector gesture={pullGrip}>
+            <View accessibilityRole="adjustable" accessibilityLabel={tx('Memo hochziehen', 'Pull Memo up')} style={{ position: 'absolute', left: 0, right: 0, top: -LIP, height: LIP + GRIP + 18, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 12 }}>
               <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)' }} />
             </View>
           </GestureDetector>
@@ -576,7 +580,7 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
             <FeldHoeren />
           </Animated.View>
         ) : null}
-        <GestureDetector gesture={pull}>
+        <GestureDetector gesture={pullRow}>
           <View pointerEvents={live ? 'auto' : 'none'} accessibilityRole="tablist" style={{ position: 'absolute', left: 0, right: 0, bottom: foot, height: navH(), flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 }}>
             {icon('kalender')}{icon('jahr')}
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>

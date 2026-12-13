@@ -4,6 +4,7 @@ Alle sichtbaren Änderungen an FamCal. Neueste oben. Agenten und Menschen: Ände
 
 ## Unreleased
 
+- Schwarzer Bereich lässt sich wieder nach unten ziehen, auch auf dem dunklen Bereich selbst
 - Neue Navigation in zwei Ebenen: unten ein dunkler Bereich zum Hochziehen. Eingeklappt nur Tabs und Memo, halb mit dem Feld "Sag Memo, was ansteht", ganz mit dem Chat im dunklen Bereich. Memo antippen geht eine Stufe höher, lang drücken spricht, Zurück geht eine Stufe runter. Sprechen passiert im Feld statt auf einem weißen Screen. Kein Blatt und kein Plus mehr im Feld.
 - Neue Leiste unten: dunkler Sockel mit Eingabezeile ("Sag Memo, was ansteht", Plus, Mikrofon), Symbole ohne Wörter mit Punkt unter dem offenen Tab, Memo als weiße Pille in der Mitte. Beim Runterscrollen schiebt sich die Eingabezeile weg, beim Hochscrollen kommt sie zurück. Memos Blatt hat oben dieselbe dunkle Leiste.
 - Feinschliff: Jahr als vier Spalten mit Farbbalken pro Person, Wer Filter als Chips mit Farbpunkt, ruhigere Titel, Woche zeigt Titel statt Symbol, Erstes Jahr zeigt vorab die ersten Termine, Listen leer mit Memo und Beispiel.
