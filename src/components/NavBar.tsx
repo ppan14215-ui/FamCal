@@ -481,19 +481,20 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
   const reduced = useReducedMotion();
   const live = !!onTab;
   const stufe = useStufe();
-  const s = live ? stufe : 0;
+  const speaking = feldHoert(useSpeak().phase);
+  // The onboarding's try step shows the collapsed area; it rises to half only while Memo listens there.
+  const s = live ? stufe : speaking ? 1 : 0;
   const foot = klarFoot(insets.bottom);
   const H0 = foot + navH() + GRIP;
   const H1 = H0 + FELD;
   const H2 = Math.max(H1 + 160, Math.round(SH * 0.75));
   const dockTop = useDockTop();
-  const speaking = feldHoert(useSpeak().phase);
   const bar = useBarMode();
   // Something wants the field (a long press, a picture from Plus, a thread picked up): at least half.
   useEffect(() => { if (live && (bar === 'input' || speaking) && getStufe() === 0) setStufe(1); }, [bar, speaking, live]);
-  useEffect(() => { if (s === 0) { Keyboard.dismiss(); setBarMode('rest'); } }, [s]);
+  useEffect(() => { if (live && s === 0) { Keyboard.dismiss(); setBarMode('rest'); } }, [s]);
   // The field and whatever the Dock shows above it (a question, the card with Undo, the keyboard) stay on the dark.
-  const target = s === 0 ? H0 : Math.max(s === 1 ? H1 : H2, Math.min(SH - 120, dockTop + 14));
+  const target = s === 0 ? H0 : !live ? H1 : Math.max(s === 1 ? H1 : H2, Math.min(SH - 120, dockTop + 14));
   const hv = useSharedValue(target);
   const dragging = useSharedValue(0);
   useEffect(() => { if (!dragging.value) hv.value = reduced ? target : withTiming(target, STEP); }, [target]);
@@ -518,7 +519,9 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
       scheduleOnRN(go, n);
     });
   const pullGrip = mkPull(), pullRow = mkPull(), pullBg = mkPull();
-  const panel = useAnimatedStyle(() => ({ transform: [{ translateY: SH - hv.value }] }));
+  // The area is placed from its own box: in the onboarding it starts under the head, not at the screen's top.
+  const boxH = useSharedValue(SH);
+  const panel = useAnimatedStyle(() => ({ transform: [{ translateY: boxH.value - hv.value }] }));
   const field = useAnimatedStyle(() => ({ opacity: interpolate(hv.value, [H0v, H1v], [0, 1], Extrapolation.CLAMP) }));
   const log = useAnimatedStyle(() => ({ opacity: interpolate(hv.value, [H1v + 40, H2v], [0, 1], Extrapolation.CLAMP) }));
   const give = useAnimatedStyle(() => ({ transform: [{ translateY: 2.5 * Math.max(0, kick.value) }] as any }));
@@ -529,7 +532,8 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
   const col = (w - 12) / 5;
   const dot = useAnimatedStyle(() => ({ transform: [{ translateX: 6 + col * dotX.value + col / 2 - 2 }] }));
   const memoTap = () => {
-    if (!live) return;
+    // The onboarding's try step: a tap on Memo listens, as its line says.
+    if (!live) { haptics.tap(); buddyTalk(); return; }
     if (priv.ohneKi) { router.push('/neu'); return; }
     haptics.tap();
     const n = getStufe();
@@ -542,7 +546,7 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
     const profil = name === 'einstellungen';
     const label = profil ? tx('Profil', 'Profile') : t(tab.key);
     return (
-      <PressScale key={name} scale={0.92} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }}
+      <PressScale key={name} disabled={!live} scale={0.92} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }}
         onPress={() => { if (!on) { haptics.select(); onTab?.(name); } }} style={{ flex: 1, height: navH(), alignItems: 'center', justifyContent: 'center' }}>
         <LineIcon name={profil ? 'person' : tab.icon} size={23} color={on ? '#FFFFFF' : 'rgba(255,255,255,0.5)'} stroke={on ? 2 : undefined} />
       </PressScale>
@@ -551,7 +555,7 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
   const tabbed = current === 'kalender' || current === 'jahr' || current === 'listen' || current === 'einstellungen';
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-      <Animated.View pointerEvents="box-none" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, give]}>
+      <Animated.View pointerEvents="box-none" onLayout={(e) => { setW(e.nativeEvent.layout.width); boxH.value = e.nativeEvent.layout.height; }} style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, give]}>
         {/* The dark area: its top edge is the end of the white card (round corners cut into it). */}
         <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: SH + 40 }, panel]}>
           <GestureDetector gesture={pullBg}>
@@ -575,13 +579,11 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
           </GestureDetector>
         </Animated.View>
         {/* Speaking stands where the field stands (Julian 13.12.: no white screen of its own). */}
-        {live ? (
-          <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 14, right: 14, bottom: foot + navH() + 4 }, field]}>
-            <FeldHoeren />
-          </Animated.View>
-        ) : null}
+        <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 14, right: 14, bottom: foot + navH() + 4 }, field]}>
+          <FeldHoeren />
+        </Animated.View>
         <GestureDetector gesture={pullRow}>
-          <View pointerEvents={live ? 'auto' : 'none'} accessibilityRole="tablist" style={{ position: 'absolute', left: 0, right: 0, bottom: foot, height: navH(), flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 }}>
+          <View pointerEvents={live ? 'auto' : 'box-none'} accessibilityRole="tablist" style={{ position: 'absolute', left: 0, right: 0, bottom: foot, height: navH(), flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 }}>
             {icon('kalender')}{icon('jahr')}
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
               <View style={{ width: PILL_W2, height: PILL_H2, borderRadius: PILL_H2 / 2, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
