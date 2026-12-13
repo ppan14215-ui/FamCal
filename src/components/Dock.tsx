@@ -1039,7 +1039,7 @@ export default function Dock() {
     {sheet ? <MemoVerlauf foot={bottom + fieldH} onClose={() => { if (speakOpen(getSpeak())) speakHandlers.cancel(); Keyboard.dismiss(); setBarMode('rest'); }} /> : null}
     <Animated.View pointerEvents="box-none" onLayout={(e) => setH(e.nativeEvent.layout.height)} style={[{ position: 'absolute', left: onTabs ? 14 : 18, right: onTabs ? 14 : 18, gap: 10 }, bStyle]}>
       {/* Klar at rest: the input is folded into Memo but keeps its room; the card sits right above the nav pill instead. */}
-      {where.chat || turn || (zwei && stufe !== 1) ? null : <Peek drop={!zwei && klar && !klarShow && !cardOpen ? Math.max(0, fieldH - navH()) : 0} />}
+      {where.chat || turn || zwei ? null : <Peek drop={!zwei && klar && !klarShow && !cardOpen ? Math.max(0, fieldH - navH()) : 0} />}
       {/* Klar: no pill above the nav; the new row itself and the chat are the record (Julian 14.11.). */}
       {turn || !onTabs || klar ? null : <SessionPill />}
       {turn && !cardOpen && !(sheet && quietTurn(turn.result)) ? (
