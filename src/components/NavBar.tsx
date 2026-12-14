@@ -30,6 +30,7 @@ import { useDockTop } from '../lib/dockSpace';
 import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
 import { navStyle, useBarMode, setBarMode, setBarNav } from '../lib/navStyle';
 import MemoMic from './buddy/MemoMic';
+import MemoArbeit from './buddy/MemoArbeit';
 import { buddyTalk, buddyKeys, useBuddy } from '../lib/buddy';
 import { useSpeak, speakOpen } from '../lib/speak';
 import { useMemoOut, setMemoOut } from '../lib/memoOut';
@@ -506,6 +507,8 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
   // The field and whatever the Dock shows above it (a question, the card with Undo, the keyboard) stay on the dark.
   const target = T(s);
   const hv = useSharedValue(target);
+  const arbeit = useSharedValue(0);
+  const face = useAnimatedStyle(() => ({ opacity: 1 - arbeit.value, transform: [{ scale: 1 - 0.06 * arbeit.value }] }));
   const stufeV = useSharedValue(s);
   useEffect(() => { stufeV.value = s; }, [s]);
   const dragging = useSharedValue(0);
@@ -632,7 +635,7 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
           ))}
           {/* The chat, from the third on, in its own room right above the field (never behind it). */}
           {live ? (
-            <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: chatTop, height: SH, overflow: 'hidden' }}>
+            <View pointerEvents={s > 0 ? 'box-none' : 'none'} importantForAccessibility={s > 0 ? 'auto' : 'no-hide-descendants'} accessibilityElementsHidden={s === 0} style={{ position: 'absolute', left: 0, right: 0, top: chatTop, height: SH, overflow: 'hidden' }}>
               <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: CH }, log]}>
                 <ChatVerlauf native={chatNative} pull={pullChat} atTop={chatTopV} scroll={s === 2} />
               </Animated.View>
@@ -653,7 +656,11 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
             {icon('kalender')}{icon('jahr')}
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
               <View style={{ width: PILL_W2, height: PILL_H2, borderRadius: PILL_H2 / 2, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-                <MemoMic seat box={MEMO_BOX} size={MEMO_BOX / 0.8} color="#FFFFFF" eye={SOCKEL} ground="#FFFFFF" onPress={memoTap} onLongPress={priv.ohneKi ? undefined : memoLong} />
+                <Animated.View style={face}>
+                  <MemoMic seat box={MEMO_BOX} size={MEMO_BOX / 0.8} color="#FFFFFF" eye={SOCKEL} ground="#FFFFFF" onPress={memoTap} onLongPress={priv.ohneKi ? undefined : memoLong} />
+                </Animated.View>
+                {/* Memo at work (Julian 14.12.): his eyes step aside while the pill shows what he does. */}
+                <MemoArbeit hearing={speaking} vis={arbeit} />
               </View>
             </View>
             {icon('listen')}{icon('einstellungen')}

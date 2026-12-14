@@ -16,7 +16,7 @@ import { Pressable, useWindowDimensions } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withDelay, withSequence, Easing, runOnJS, useReducedMotion } from 'react-native-reanimated';
 import { usePathname } from 'expo-router';
 import { mascot } from '../../lib/mascot';
-import { useMemoColor } from '../../lib/look';
+import { useMemoColor, useNavLook } from '../../lib/look';
 import { tokens } from '../../theme';
 import { setBuddy, useBuddy, buddyPoke, getBuddy } from '../../lib/buddy';
 import { haptics } from '../../lib/haptics';
@@ -47,8 +47,12 @@ export default function BuddyIntro() {
   const fieldTop = useFieldTop();
   const reduced = useReducedMotion();
   const b = useBuddy();
-  const color = useMemoColor();
-  const eye = color === tokens.ink ? tokens.onInk : '#FFFFFF';
+  // Julian 14.12.: in the two layer bar his seat is the white pill, so he starts inverted, white with dark eyes,
+  // and lands in it as the same picture (no flip of colour on arrival).
+  const memoColor = useMemoColor();
+  const pill = useNavLook() === 'mitte';
+  const color = pill ? '#FFFFFF' : memoColor;
+  const eye = pill ? '#14302F' : color === tokens.ink ? tokens.onInk : '#FFFFFF';
   const [on, setOn] = useState(!played);
   useEffect(() => { if (played && !on) setBuddy({ intro: false }); }, []);
   const p = useSharedValue(0); // 0 the whole screen .. 1 in his seat
