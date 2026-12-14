@@ -4,6 +4,7 @@ Alle sichtbaren Änderungen an FamCal. Neueste oben. Agenten und Menschen: Ände
 
 ## Unreleased
 
+- Start: Memo ist in der neuen Leiste weiß mit dunklen Augen und landet so in der weißen Pille
 - Erster Hinweis an Memo sagt in der neuen Leiste "Halt mich gedrückt und sprich" und verschwindet, sobald der dunkle Bereich aufgeht
 - Feld und Nachrichten kommen beim Hochziehen mit (steigen und blenden ein), das Einrasten nimmt den Schwung vom Finger mit; Erstes Jahr hat jetzt auch das Feld
 - Ein Drittel bleibt ein Drittel, auch wenn eine Frage von Memo oder die Tastatur offen ist
