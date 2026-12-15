@@ -484,7 +484,10 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
   const reduced = useReducedMotion();
   const live = !!onTab;
   const stufe = useStufe();
-  const speaking = feldHoert(useSpeak().phase);
+  const speakPhase = useSpeak().phase;
+  const speaking = feldHoert(speakPhase);
+  // Only while he really listens: a finished sentence waiting for its arrow shows his face again.
+  const hoertZu = speakPhase === 'listen';
   // The onboarding's try step shows the collapsed area; it rises to half only while Memo listens there.
   const s = live ? stufe : speaking ? 1 : 0;
   const foot = klarFoot(insets.bottom);
@@ -660,7 +663,7 @@ function SockelBar({ current, onTab, kick }: { current?: string; onTab?: (name: 
                   <MemoMic seat box={MEMO_BOX} size={MEMO_BOX / 0.8} color="#FFFFFF" eye={SOCKEL} ground="#FFFFFF" onPress={memoTap} onLongPress={priv.ohneKi ? undefined : memoLong} />
                 </Animated.View>
                 {/* Memo at work (Julian 14.12.): his eyes step aside while the pill shows what he does. */}
-                <MemoArbeit hearing={speaking} vis={arbeit} />
+                <MemoArbeit hearing={hoertZu} vis={arbeit} />
               </View>
             </View>
             {icon('listen')}{icon('einstellungen')}
