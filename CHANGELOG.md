@@ -4,6 +4,7 @@ Alle sichtbaren Änderungen an FamCal. Neueste oben. Agenten und Menschen: Ände
 
 ## Unreleased
 
+- Memos Pille zeigt die Zuhör Wellen nur noch, solange er wirklich zuhört, nicht wenn der Satz auf Senden wartet
 - Memo bei der Arbeit: in der weißen Pille zeigt er Zuhören, Nachdenken, Lesen, Suchen, Planen und Ergebnisse (Termin, Geschickt, Erinnerung, Fertig, Klappt nicht)
 - Start: Memo ist in der neuen Leiste weiß mit dunklen Augen und landet so in der weißen Pille
 - Erster Hinweis an Memo sagt in der neuen Leiste "Halt mich gedrückt und sprich" und verschwindet, sobald der dunkle Bereich aufgeht
