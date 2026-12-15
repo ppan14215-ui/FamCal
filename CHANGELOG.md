@@ -4,6 +4,7 @@ Alle sichtbaren Änderungen an FamCal. Neueste oben. Agenten und Menschen: Ände
 
 ## Unreleased
 
+- Chat Muster: Stopp während Memo antwortet, Punkte Blase wächst zur Antwort, Antwort in Blöcken, Linie Neu, Feld bis zwei Zeilen, Büroklammer für Fotos
 - Memos Pille zeigt die Zuhör Wellen nur noch, solange er wirklich zuhört, nicht wenn der Satz auf Senden wartet
 - Memo bei der Arbeit: in der weißen Pille zeigt er Zuhören, Nachdenken, Lesen, Suchen, Planen und Ergebnisse (Termin, Geschickt, Erinnerung, Fertig, Klappt nicht)
 - Start: Memo ist in der neuen Leiste weiß mit dunklen Augen und landet so in der weißen Pille

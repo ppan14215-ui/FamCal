@@ -5,7 +5,7 @@
  */
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { View, ScrollView, Platform } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, LinearTransition, Easing } from 'react-native-reanimated';
 import { useMemoOut } from '../lib/memoOut';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -19,7 +19,7 @@ import { tokens, glass, blend, persons as basePersons } from '../theme';
 import { evFill } from '../lib/evColor';
 import { Initials } from './ui/Group';
 import { useBubble } from '../lib/look';
-import { swapIn, rowLayout, easing, slipOut, contentIn } from '../theme/motion';
+import { swapIn, rowLayout, easing, slipOut, contentIn, slipOutLate, contentInLate, blockIn } from '../theme/motion';
 import { useStore, actions } from '../state/store';
 import { useDockSpace } from '../lib/dockSpace';
 import { useKeyboardInset } from '../lib/keyboard';
@@ -435,6 +435,8 @@ const BUBBLE = { maxWidth: '84%' as const, flexShrink: 1, borderRadius: 18, padd
 const SAID = { alignSelf: 'stretch' as const, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 16 };
 /** Reanimated's layout transition pins cards over their neighbours on the web; the phone keeps it. */
 const cardLayout = Platform.OS === 'web' ? undefined : rowLayout;
+/** The thinking bubble grows to its answer in 250 ms, without overshoot. */
+const growLayout = Platform.OS === 'web' ? undefined : LinearTransition.duration(250).easing(Easing.bezier(0.23, 1, 0.32, 1));
 const soft = (c: string) => blend(c, '#FFFFFF', 0.82);
 /** Memo beside his bubble, and how far his cards stand in so they line up with it. */
 const MEMO = 26;
@@ -474,9 +476,10 @@ export function Reply({ text, live, fresh, bare, flow }: { text?: string; live?:
   if (bare) return (
     <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'flex-end', gap: MEMO_GAP }}>
       {minimal ? null : <View style={{ marginBottom: 9 }}><Pin mood={mood} size={MEMO} shadow={false} still={!live} color={ink ? '#FFFFFF' : undefined} eye={ink ? '#14302F' : undefined} ground={ink ? '#14302F' : undefined} /></View>}
-      <View style={[BUBBLE, { backgroundColor: tokens.chipBg }]}>
-        {text ? (live || flow ? <Words text={text} size={17} line={24} /> : <Animated.View entering={swapIn}><Txt size={17} line={24}>{text}</Txt></Animated.View>) : <View style={{ paddingVertical: 8, paddingHorizontal: 2 }}><Dots /></View>}
-      </View>
+      {/* Julian 15.12. (colderoshay): the bubble with the dots is the one that grows into the answer, its words fade in. */}
+      <Animated.View layout={growLayout} style={[BUBBLE, { backgroundColor: tokens.chipBg }]}>
+        {text ? (live || flow ? <Animated.View key="t" entering={swapIn}><Words text={text} size={17} line={24} /></Animated.View> : <Animated.View key="t" entering={swapIn}><Txt size={17} line={24}>{text}</Txt></Animated.View>) : <Animated.View key="d" exiting={FadeOut.duration(100)} style={{ paddingVertical: 8, paddingHorizontal: 2 }}><Dots /></Animated.View>}
+      </Animated.View>
     </View>
   );
   return (
@@ -572,8 +575,9 @@ function EntryBody({ f, mine: own, me, answer, side }: Omit<EntryProps, 'showcas
         {f.ask ? <Ask f={f} me={me} answer={answer} /> : null}
         {says ? <Reply bare text={says} fresh={fresh} flow={born} /> : null}
         {made ? (
-          <Animated.View layout={cardLayout} entering={born ? slipOut : undefined} style={[cardFrame, { marginLeft: inset, opacity: f.undone ? 0.55 : 1, transformOrigin: 'left bottom' }]}>
-            <Animated.View entering={born ? contentIn : undefined}>
+          // A sentence above it: the card comes as the second block (Julian 15.12.), its buttons as the third.
+          <Animated.View layout={cardLayout} entering={born ? (says ? slipOutLate : slipOut) : undefined} style={[cardFrame, { marginLeft: inset, opacity: f.undone ? 0.55 : 1, transformOrigin: 'left bottom' }]}>
+            <Animated.View entering={born ? (says ? contentInLate : contentIn) : undefined}>
             {f.undone ? null : f.events ? <Termine ids={f.events} snap={f.snap?.events} changed={f.changed} fresh={fresh} foot={!undo} ask={asks && !open && recent ? me : undefined} timeQ={asks && !open && recent ? f.timeQ : undefined} placeQ={asks && !open && recent} /> : null}
             {f.undone ? null : f.events ? <VacationLeft ids={f.events} /> : null}
             {f.undone || HIDDEN.suggestions ? null : f.events ? <PackOffer ids={f.events} /> : null}
@@ -583,9 +587,9 @@ function EntryBody({ f, mine: own, me, answer, side }: Omit<EntryProps, 'showcas
             {f.undone ? <Txt size={14.5} weight={600} color={tokens.sub} style={{ paddingVertical: 10, paddingHorizontal: 14 }}>{tx('Rückgängig gemacht', 'Undone')}</Txt> : null}
             {/* Fresh from Memo it can be taken back with one tap. */}
             {undo ? (
-              <View style={{ flexDirection: 'row', paddingHorizontal: EDGE, paddingTop: 2, paddingBottom: EDGE }}>
+              <Animated.View entering={born ? blockIn : undefined} style={{ flexDirection: 'row', paddingHorizontal: EDGE, paddingTop: 2, paddingBottom: EDGE }}>
                 <CardBtn label={tx('Rückgängig', 'Undo')} onPress={() => undoEntry(f.id)} />
-              </View>
+              </Animated.View>
             ) : !f.undone && !f.events ? <View style={{ height: 4 }} /> : null}
             </Animated.View>
           </Animated.View>

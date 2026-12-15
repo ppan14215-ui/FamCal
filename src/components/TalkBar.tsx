@@ -39,8 +39,9 @@ import { setSpeak, getSpeak, speakHandlers } from '../lib/speak';
 import MemoMic from './buddy/MemoMic';
 import Pin from './buddy/Pin';
 import { useMascot } from '../lib/mascot';
-import { usePics, dropPic, takePics } from '../lib/attach';
-import { readLines } from '../lib/screenshot';
+import { usePics, dropPic, takePics, addPic } from '../lib/attach';
+import { useVeil } from './Veil';
+import { readLines, canRead, pickImage } from '../lib/screenshot';
 
 /** The cloud ears' day cap is said once per app launch. */
 let toldCap = false;
@@ -79,6 +80,8 @@ type Props = {
   onSend: (text: string, how?: { voice?: boolean }) => void;
   /** Opens Foto, Termin, Aufgabe, Entwurf. */
   onPlus?: () => void;
+  /** The two layer field (Julian 15.12.): a paperclip for a photo where the plus is not. */
+  clip?: boolean;
   /** What the mic says in the testlink, one after the other. */
   spoken: string[];
   placeholder?: string;
@@ -124,9 +127,10 @@ const lastSubs = { current: [] as { remove: () => void }[] };
 /** Counts recordings, so a timer or event of an older recording never touches the one running now (Julian 11.11.). */
 let recSeq = 0;
 
-export default function TalkBar({ onSend, onPlus, spoken, listenKey, focusKey, onClose, split, card, dark, onIdle, onBusy, speakCard, klar, slim, keepOpen, sheet, ink, placeholder = tx('Sag oder schreib, was ansteht …', 'Say or type what\'s coming up …') }: Props) {
+export default function TalkBar({ onSend, onPlus, clip, spoken, listenKey, focusKey, onClose, split, card, dark, onIdle, onBusy, speakCard, klar, slim, keepOpen, sheet, ink, placeholder = tx('Sag oder schreib, was ansteht …', 'Say or type what\'s coming up …') }: Props) {
   const [text, setText] = useState('');
   const pics = usePics();
+  const veil = useVeil();
   const [listening, setListening] = useState(false);
   const textRef = useRef(''); textRef.current = text;
   const listeningRef = useRef(false); listeningRef.current = listening;
@@ -143,7 +147,8 @@ export default function TalkBar({ onSend, onPlus, spoken, listenKey, focusKey, o
   // Klar writes a little larger, on the dark card.
   const LN = sheet ? 20 : klar ? 24 : LINE;
   const MIN_H = LN + PAD * 2;
-  const MAX_H = LN * 4 + PAD * 2;
+  // The two layer field grows to two lines, then scrolls inside (Julian 15.12.).
+  const MAX_H = LN * (sheet && ink ? 2 : 4) + PAD * 2;
   const [boxH, setBoxH] = useState(MIN_H);
   const [focused, setFocused] = useState(false);
   const minimal = useMascot() === 'minimal';
@@ -747,6 +752,13 @@ export default function TalkBar({ onSend, onPlus, spoken, listenKey, focusKey, o
   const sIcon = ink ? '#FFFFFF' : tokens.ink;
   const sGo = ink ? { backgroundColor: '#FFFFFF' } : { backgroundColor: tokens.ink, boxShadow: 'none' };
   const sGoIcon = ink ? '#14302F' : tokens.onInk;
+  // While Memo answers, the round button is a stop (Julian 15.12., colderoshay): one tap, like Halt in the thinking.
+  const thinking = veil.phase === 'think' && !!veil.onCancel && !listening && !text.trim() && !pics.length;
+  const pickPic = () => {
+    haptics.select();
+    if (!canRead()) { toast(tx('Kommt mit dem nächsten App Update', 'Coming with the next app update')); return; }
+    void pickImage('gallery').then((u) => { if (u) { addPic(u); onBusy?.(); } });
+  };
   const sheetInput = (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
       {onPlus ? (
@@ -756,9 +768,20 @@ export default function TalkBar({ onSend, onPlus, spoken, listenKey, focusKey, o
       ) : null}
       <View style={(ink ? { flex: 1, minWidth: 0, minHeight: 42, justifyContent: 'center', borderRadius: 21, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.1)' } : { flex: 1, minWidth: 0, minHeight: 42, justifyContent: 'center', borderRadius: 21, paddingHorizontal: 14, backgroundColor: tokens.row, boxShadow: `0 0 0 1px ${tokens.hair}` }) as any}>
         {picRow}
-        {fieldBox}
+        {clip && !onPlus ? (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+            <PressScale accessibilityLabel={tx('Foto anhängen', 'Attach a photo')} hitSlop={6} onPress={pickPic} style={{ width: 30, height: 42, marginLeft: -8, alignItems: 'center', justifyContent: 'center' }}>
+              <LineIcon name="clip" size={18} color={ink ? 'rgba(255,255,255,0.7)' : tokens.sub} />
+            </PressScale>
+            <View style={{ flex: 1, minWidth: 0 }}>{fieldBox}</View>
+          </View>
+        ) : fieldBox}
       </View>
-      {listening ? null : (
+      {thinking ? (
+        <PressScale accessibilityLabel={tx('Halt, Antwort abbrechen', 'Stop the answer')} onPress={() => { haptics.select(); veil.onCancel?.(); }} style={[sChip, sGo]}>
+          <View style={{ width: 13, height: 13, borderRadius: 3, backgroundColor: sGoIcon }} />
+        </PressScale>
+      ) : listening ? null : (
         <PressScale accessibilityLabel={tx('Sprechen', 'Speak')} onPress={listen} style={sChip}>
           <LineIcon name="mic" size={18} color={sIcon} />
         </PressScale>
