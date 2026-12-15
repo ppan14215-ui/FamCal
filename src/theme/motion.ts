@@ -84,5 +84,16 @@ export const slipOut = new Keyframe({
   75: { opacity: 1, transform: [{ scale: 1.06 }, { rotate: '0deg' }], easing: Easing.bezier(0.23, 1, 0.32, 1) },
   100: { opacity: 1, transform: [{ scale: 1 }, { rotate: '0deg' }], easing: Easing.bezier(0.77, 0, 0.175, 1) },
 }).duration(400);
+/**
+ * The answer builds up in blocks (Julian 15.12., colderoshay): the sentence, then the card 120 ms later, then its
+ * buttons 120 ms after that, each rising a few pixels. Own instances, so the delay never leaks into other uses.
+ */
+export const slipOutLate = new Keyframe({
+  0: { opacity: 0.4, transform: [{ scale: 0.4 }, { rotate: '-10deg' }] },
+  75: { opacity: 1, transform: [{ scale: 1.06 }, { rotate: '0deg' }], easing: Easing.bezier(0.23, 1, 0.32, 1) },
+  100: { opacity: 1, transform: [{ scale: 1 }, { rotate: '0deg' }], easing: Easing.bezier(0.77, 0, 0.175, 1) },
+}).duration(400).delay(120);
+export const blockIn = new Keyframe({ 0: { opacity: 0, transform: [{ translateY: 8 }] }, 100: { opacity: 1, transform: [{ translateY: 0 }], easing: Easing.bezier(0.23, 1, 0.32, 1) } }).duration(200).delay(360);
 /** The card's content follows its shape 80 ms later. */
 export const contentIn = FadeIn.duration(180).easing(Easing.bezier(0.23, 1, 0.32, 1)).delay(80);
+export const contentInLate = FadeIn.duration(180).easing(Easing.bezier(0.23, 1, 0.32, 1)).delay(200);

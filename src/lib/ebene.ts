@@ -17,3 +17,11 @@ const subs = new Set<() => void>();
 export function setStufe(v: Stufe) { if (v !== stufe) { stufe = v; subs.forEach((l) => l()); } }
 export const getStufe = () => stufe;
 export const useStufe = () => useSyncExternalStore((l) => { subs.add(l); return () => { subs.delete(l); }; }, () => stufe, () => stufe);
+
+/**
+ * When the chat was last in view (Julian 15.12., "Neu" line from the colderoshay videos). What arrives while the
+ * dark area is closed is new; the chat marks where it starts until it is closed again.
+ */
+let seenAt = Date.now();
+subs.add(() => { if (stufe === 0) seenAt = Date.now(); });
+export const getSeenAt = () => seenAt;

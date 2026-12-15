@@ -7,7 +7,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, ScrollView, PanResponder, Keyboard, Platform, useWindowDimensions } from 'react-native';
 import { GestureDetector, type NativeGesture, type PanGesture } from 'react-native-gesture-handler';
-import Animated, { FadeOut, type SharedValue, useSharedValue, useAnimatedStyle, withTiming, Easing, runOnJS } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, type SharedValue, useSharedValue, useAnimatedStyle, withTiming, Easing, runOnJS } from 'react-native-reanimated';
 import { router, usePathname } from 'expo-router';
 import Txt from './ui/Txt';
 import LineIcon, { type LineName } from './ui/LineIcon';
@@ -23,6 +23,8 @@ import { tx } from '../i18n/lang';
 import { setBarMode } from '../lib/navStyle';
 import { Thinking, dayOf, Entry, OnInk } from './ChatCards';
 import { useTyping, useKeyboardInset } from '../lib/keyboard';
+import { getSeenAt, useStufe } from '../lib/ebene';
+import { usePersons } from './ui/Person';
 
 const SHOWN = 20;
 const OUT = Easing.bezier(0.23, 1, 0.32, 1);
@@ -126,6 +128,17 @@ export default function MemoVerlauf({ foot, onClose }: { foot: number; onClose: 
   );
 }
 
+/** A fine line in the writer's colour before what came while the chat was closed. */
+function NeuLinie({ color }: { color: string }) {
+  return (
+    <Animated.View entering={FadeIn.duration(200)} accessibilityRole="text" accessibilityLabel={tx('Neue Nachrichten', 'New messages')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: -6 }}>
+      <View style={{ flex: 1, height: 1, backgroundColor: color, opacity: 0.7 }} />
+      <Txt size={12} line={16} weight={600} color={color}>{tx('Neu', 'New')}</Txt>
+      <View style={{ flex: 1, height: 1, backgroundColor: color, opacity: 0.7 }} />
+    </Animated.View>
+  );
+}
+
 /**
  * Julian 13.12. (two layers): the chat lives in the dark area under the white content. The same entries as the sheet,
  * on ink: day lines and the empty line in light grey. No head, no ground of its own; the dark area is the ground.
@@ -141,6 +154,12 @@ export function ChatVerlauf({ padBottom = 12, native, pull, atTop, scroll = true
   const me = getFamily() ? myRole() : 'J';
   const scroller = useRef<ScrollView>(null);
   const shown = feed.slice(-SHOWN).filter((f) => !(f.answer && feed.some((x) => x.id === f.answer!.ask)));
+  // "Neu" (Julian 15.12.): where the entries start that came while the chat was closed. Fixed when it opens, gone when it closes.
+  const stufe = useStufe();
+  const persons = usePersons();
+  const [since, setSince] = useState<number | null>(null);
+  useEffect(() => { setSince(stufe === 0 ? null : (s) => s ?? getSeenAt()); }, [stufe]);
+  const firstNew = since == null ? undefined : shown.find((f) => Date.parse(f.at) > since && f.by !== me)?.id;
   let lastDay = '';
   return (
     <OnInk.Provider value>
@@ -154,6 +173,7 @@ export function ChatVerlauf({ padBottom = 12, native, pull, atTop, scroll = true
         return (
           <React.Fragment key={f.id}>
             {head ? <Txt size={12.5} line={16} weight={600} color="rgba(255,255,255,0.5)" style={{ alignSelf: 'center' }}>{head}</Txt> : null}
+            {f.id === firstNew ? <NeuLinie color={persons[f.by]?.tint ?? '#F4A340'} /> : null}
             <Entry f={f} mine={f.by === me} me={me} answer={f.ask ? feed.find((x) => x.answer?.ask === f.id) : undefined} />
           </React.Fragment>
         );

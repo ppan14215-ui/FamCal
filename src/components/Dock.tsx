@@ -1157,6 +1157,7 @@ export default function Dock() {
               onBusy={() => setBarMode('input')}
               onSend={hear}
               onPlus={zwei ? undefined : () => router.push('/neu')}
+              clip={zwei}
               spoken={SPOKEN[kind]}
               listenKey={listenKey}
               focusKey={focusKey}
